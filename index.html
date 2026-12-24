@@ -144,7 +144,9 @@ function layout(p){
  const ph=p.items.filter(i=>i.t==='p'),n=ph.length;if(!n)return;
  const tx=p.items.filter(i=>i.t==='t'&&i.y<330);
  const top=tx.length?Math.max(...tx.map(i=>i.y+i.size*i.text.split('\n').length*.5))+14:142,bot=868;
- const c=n<=3?n:n===4?2:Math.ceil(Math.sqrt(n*1.4)),rows=Math.ceil(n/c),cw=1440/c,ch=(bot-top)/rows,R=[-3,3,-2,2,-1,1];
+ const fit=q=>{const rw=Math.ceil(n/q),qw=1440/q,qh=(bot-top)/rw;let A=0;for(const i of ph){i.w=100;const d=dim(i),k=Math.min(qw*.9/d.W,qh*.9/d.H);A+=d.W*d.H*k*k}return A};
+ let c=1,best=-1;for(let q=1;q<=n;q++){const v=fit(q);if(v>best*1.0001){best=v;c=q}}
+ const rows=Math.ceil(n/c),cw=1440/c,ch=(bot-top)/rows,R=[-3,3,-2,2,-1,1];
  ph.forEach((i,k)=>{const row=Math.floor(k/c),inRow=Math.min(c,n-row*c);i.w=100;const d=dim(i),mw=n===1?1150:cw*(n===3?.88:.9),mh=ch*(n===1?.97:n>4?.86:.9);
   i.w=100*Math.min(mw/d.W,mh/d.H);i.rot=n===1?-1.5:R[k%6];
   i.x=CX+(k%c-(inRow-1)/2)*cw;i.y=top+ch*(row+.5)});
