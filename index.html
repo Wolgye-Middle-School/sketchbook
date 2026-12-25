@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><title>우리 반 스케치북</title>
 <meta name="claude:search" content="사진을 폴라로이드처럼 붙이고 글을 써서 페이지를 만드는 스케치북 앱. 사진을 끌어다 놓으면 페이지가 만들어지고, 페이지 순서는 끌어서 바꾼다. 전체화면에서 위쪽을 누르면 다음 장, 아래쪽을 누르면 이전 장으로 넘어가며 자동 넘기기로 녹화할 수 있다. 나무 책상 위 스프링 스케치북 모양의 디지털 앨범, 플립북, 슬라이드쇼.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=Nanum+Pen+Script&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gamja+Flower&family=Jua&family=Nanum+Pen+Script&display=swap">
 <style>
 :root{color-scheme:light;--y:#f6c531;--ink:#2a2119;--red:#c8202b;--blue:#1f3f94;--pa:#fffdf8;--ln:#d9cbb2}
 *{box-sizing:border-box;min-width:0}
@@ -68,7 +68,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
   <p id="mp" hidden></p>
   <div id="tp" hidden>
    <textarea id="txt" rows="3" aria-label="글 내용"></textarea>
-   <div class="seg" id="fnt"><button data-v="Nanum Pen Script">손글씨</button><button data-v="Gaegu">또박또박</button><button data-v="Jua">둥근 글씨</button></div>
+   <div class="seg" id="fnt"><button data-v="Nanum Pen Script">손글씨</button><button data-v="Gaegu">또박또박</button><button data-v="Gamja Flower">마커 글씨</button><button data-v="Jua">둥근 글씨</button></div>
    <div class="seg" id="cols"></div>
   </div>
   <div id="cp" hidden>
@@ -134,7 +134,7 @@ addEventListener('pagehide',()=>db&&flush());
 
 /* 데이터: 사진은 원본 비율(a) 그대로 전체가 보인다 */
 const mkP=(img=null,a=4/3)=>({id:uid(),t:'p',img,a,x:CX,y:500,w:420,rot:0,tape:Math.floor(Math.random()*8)});
-const mkT=(text,x=CX,y=200,size=90,color=COL[0],font='Nanum Pen Script')=>({id:uid(),t:'t',text,x,y,size,rot:0,color,font});
+const mkT=(text,x=CX,y=200,size=90,color=COL[0],font='Gaegu')=>({id:uid(),t:'t',text,x,y,size,rot:0,color,font});
 const mkPage=(items=[])=>({id:uid(),auto:true,items});
 let multi=new Set(),clip=null,pasteN=0,crop=null,editing=null,pages=[],cur=0,sel=null,undo=[],redo=[],lastKey='',lastAt=0;
 const desel=()=>{sel=null;multi.clear();crop=null};
@@ -373,7 +373,7 @@ addEventListener('drop',e=>{if(!isF(e))return;e.preventDefault();dropOff();
  const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
  if(!fs.length)return toast('사진 파일만 넣을 수 있어요. 폴더라면 열어서 사진을 골라 놓아 주세요.');addFiles(fs)});
 
-const per=()=>Infinity;
+const per=()=>2;
 const pg=f=>()=>{push();f();desel();save();refresh();thumbs()};
 const newPage=pg(()=>pages.splice(++cur,0,mkPage()));
 
@@ -481,7 +481,7 @@ const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
  const d=JSON.parse(await f.text());if(!Array.isArray(d.pages)||!d.pages.length)throw 0;const map={};
  for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:image\/jpeg;base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[1]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:'image/jpeg'}))}
- const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5)})}));
+ const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5)})}));
  push();pages=next;cur=0;splitPages();save();show('edit');toast('백업을 불러왔어요. 이전 내용은 Ctrl+Z로 살릴 수 있어요.')}catch(x){toast('스케치북 백업 파일이 아니에요')}};
 
 function splitPages(){return 0}
