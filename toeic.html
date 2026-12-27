@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>토익 문장 카드</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="토익 Part 5 유형 10가지를 연습 문장 100개로 익히는 빈칸 카드">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&display=swap">
+<style>
+:root{color-scheme:light;--y:#f6c531;--ink:#2a2119;--red:#c8202b;--blue:#1f3f94;--green:#17694a;--pa:#fffdf8;--sheet:#f3ede6;--ln:#d9cbb2;--c:var(--blue)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--y);color:var(--ink);font:17px/1.6 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+main{max-width:860px;margin:auto;padding:14px 16px 48px}
+button{font:inherit;color:var(--ink);background:var(--pa);border:0;border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+a{color:inherit;text-underline-offset:4px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
+h1{margin:0;font-size:24px;font-weight:400;flex:1 1 auto}
+header a{display:inline-flex;align-items:center;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#grp{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+#grp select{font:inherit;color:var(--ink);min-height:44px;border:0;border-radius:10px;padding:0 12px;background:var(--pa)}
+
+/* 스케치북 */
+#pad{position:relative;perspective:1800px;padding-top:42px}
+#pad::before{content:"";position:absolute;z-index:4;left:50%;transform:translateX(-50%);width:calc(100% - 28px);width:round(down,calc(100% - 20px),49.66px);top:0;height:86px;background:url(rings.png) left top/1440px 86px no-repeat;pointer-events:none}
+#stack{display:grid;border-radius:8px;background:var(--sheet);box-shadow:0 3px 0 #dccfbe,0 6px 0 #cbbca7,0 16px 28px #6b480055}
+.sheet{grid-area:1/1;min-height:430px;padding:70px clamp(20px,6vw,60px) 30px;border-radius:8px;background:var(--sheet)}
+#front{z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;width:100%;color:var(--ink);transform-origin:50% 0;transition:transform .5s cubic-bezier(.45,.05,.4,1),opacity .2s .28s,visibility 0s;}
+#front.up{transform:rotateX(150deg);opacity:0;visibility:hidden;transition:transform .5s cubic-bezier(.45,.05,.4,1),opacity .2s .24s,visibility 0s .5s}
+#front .g{color:var(--c);font-size:18px}
+#front .w{font:700 clamp(42px,9.5vw,76px)/1.15 Gaegu,Jua,cursive;margin:8px 0 10px}
+#front .hint{margin-top:30px;font-size:16px;color:#6a5a47}
+.en{font-size:19px;line-height:1.4;color:#54473a}
+#back h2{margin:0;font:700 38px/1.2 Gaegu,Jua,cursive;color:var(--c)}
+#back .d{margin:16px 0 0;font-size:21px;line-height:1.65}
+#back .t{margin:18px 0 0;padding-top:16px;border-top:2px dashed var(--ln);font-size:17px;color:#54473a}
+
+#marks{display:flex;gap:3px;margin:24px 0 14px}
+#marks i{flex:1;height:8px;border-radius:4px;background:#fffdf899}
+#marks i.y{background:var(--green)}#marks i.n{background:var(--red)}
+#marks i.now{box-shadow:0 0 0 2px var(--ink)}
+#act{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#act button{min-height:56px;font-size:19px}
+#flip{grid-column:1/-1;background:var(--ink);color:#fff}
+#no{background:var(--red);color:#fff}#yes{background:var(--green);color:#fff}
+#nav{justify-content:space-between;margin-top:10px}
+#pos{font-variant-numeric:tabular-nums}
+.keys{margin:12px 0 0;font-size:15px}
+@media(hover:none){.keys{display:none}}
+
+#done{grid-area:1/1;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+#done p{margin:0;font:700 clamp(34px,7vw,52px)/1.25 Gaegu,Jua,cursive}
+#done button{background:var(--ink);color:#fff}
+
+details{margin-top:34px;border-top:2px dashed #b8860088;padding-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:19px}
+summary::before{content:"+";width:24px}details[open] summary::before{content:"−"}
+#list h3{margin:22px 0 4px;font-weight:400;font-size:18px}
+#list dl{margin:0;background:var(--pa);border-radius:10px;padding:4px 18px}
+#list dl>div{padding:12px 0;border-bottom:1px solid var(--ln)}#list dl>div:last-child{border:0}
+#list dd{margin:2px 0 0;font-size:16px;color:#54473a}
+#list small{font-size:15px;color:#54473a;margin-left:6px}
+#list .m{float:right;font-size:15px;margin-left:10px}.m.y{color:var(--green)}.m.n{color:var(--red)}
+@media(max-width:520px){.sheet{min-height:400px}#back .d{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#front,#front.up{transition:none}}
+#front .s{margin:12px 0 26px;font-size:clamp(21px,3.6vw,28px);line-height:1.6;max-width:26em}
+.gap{display:inline-block;width:3.6em;border-bottom:3px solid var(--c);height:1em}
+#opt{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:560px}
+#opt button{min-height:52px;font-size:18px;padding:8px 10px}
+#back .r{margin:0 0 10px;font-size:18px}.r.y{color:var(--green)}.r.n{color:var(--red)}
+#back .s{margin:0;font-size:clamp(20px,3.2vw,25px);line-height:1.6}
+.s b{font-weight:400;color:var(--c);border-bottom:3px solid}
+#back .d{font-size:19px}
+#marks.many{gap:0}#marks.many i{border-radius:0}
+#list b{font-weight:400;color:var(--blue);border-bottom:2px solid}
+@media(max-width:520px){#back .d{font-size:18px}}
+</style></head><body>
+<main>
+ <header><h1>토익 문장 카드</h1><a href="./">우리 반 스케치북으로</a></header>
+ <label id="grp">유형 <select id="sel"></select></label>
+ <div id="pad"><div id="stack">
+  <section class="sheet" id="back" aria-live="polite"></section>
+  <section class="sheet" id="front"></section>
+  <section class="sheet" id="done" hidden></section>
+ </div></div>
+ <div id="marks" aria-hidden="true"></div>
+ <div id="act"><button id="flip">모르겠어요, 답 보기</button><button id="no" hidden>나중에 다시</button><button id="yes" hidden>다음 문장</button></div>
+ <div id="nav" class="row"><button id="prev">이전</button><span id="pos"></span><div class="row"><button id="shuf">섞기</button><button id="next">건너뛰기</button></div></div>
+ <p class="keys">1~4 답 고르기, 스페이스 답 보기, ← → 이동</p>
+ <details><summary>문장 100개 한눈에 보기</summary><div id="list"></div></details>
+</main>
+<script>
+{
+/* 직접 지은 연습 문장이다. [문장, [정답, 오답, 오답, 오답], 해석, 풀이]. 보기 순서는 화면에서 섞인다 */
+const G=[
+ ['품사','#1f3f94',[
+  ["The marketing team gave a ___ presentation on the new product line.", ["persuasive", "persuade", "persuasion", "persuasively"], "마케팅팀은 신제품군에 대해 설득력 있는 발표를 했다.", "관사와 명사 사이는 형용사 자리."],
+  ["Ms. Han ___ reviewed the contract before signing it.", ["carefully", "careful", "care", "caring"], "한 씨는 서명하기 전에 계약서를 꼼꼼히 검토했다.", "주어와 동사 사이에서 동사를 꾸미는 말은 부사."],
+  ["The ___ of the new warehouse will begin in March.", ["construction", "construct", "constructive", "constructed"], "새 창고 공사는 3월에 시작될 것이다.", "The와 of 사이는 명사 자리."],
+  ["All visitors must remain ___ during the factory tour.", ["attentive", "attentively", "attention", "attend"], "모든 방문객은 공장 견학 중 주의를 기울여야 한다.", "remain 뒤에는 주어의 상태를 설명하는 형용사가 온다."],
+  ["Sales have increased ___ since the website was redesigned.", ["significantly", "significant", "significance", "signify"], "웹사이트를 개편한 뒤로 매출이 크게 늘었다.", "increase는 목적어 없이 쓰였으므로 뒤에서 꾸미는 말은 부사."],
+  ["Mr. Ortiz received an award for his ___ to customer service.", ["dedication", "dedicate", "dedicated", "dedicatedly"], "오티즈 씨는 고객 서비스에 헌신한 공로로 상을 받았다.", "소유격 뒤는 명사 자리. dedication to는 ‘~에 대한 헌신’."],
+  ["The software makes it ___ to track shipments.", ["easy", "easily", "ease", "easing"], "그 소프트웨어 덕분에 배송 추적이 쉬워진다.", "make + it + 형용사 + to부정사. it은 가목적어다."],
+  ["Please read the safety ___ before operating the machine.", ["instructions", "instruct", "instructive", "instructively"], "기계를 작동하기 전에 안전 지침을 읽어 주세요.", "safety instructions는 ‘명사 + 명사’ 복합명사."],
+  ["The hotel is ___ located near the convention center.", ["conveniently", "convenient", "convenience", "conveniences"], "그 호텔은 컨벤션 센터 근처 편리한 곳에 있다.", "be동사와 과거분사 사이는 부사 자리. conveniently located는 통째로 외우자."],
+  ["Job ___ should submit two letters of reference.", ["applicants", "applications", "apply", "applicable"], "입사 지원자는 추천서 두 통을 제출해야 한다.", "제출하는 주체는 사람. applicant는 지원자, application은 지원서."]]],
+ ['시제','#17694a',[
+  ["The company ___ its headquarters to Busan last year.", ["moved", "moves", "has moved", "will move"], "그 회사는 작년에 본사를 부산으로 옮겼다.", "last year는 과거시제 신호. 현재완료와는 함께 쓰지 않는다."],
+  ["Ms. Park ___ at this branch since 2019.", ["has worked", "works", "worked", "will work"], "박 씨는 2019년부터 이 지점에서 일해 왔다.", "since + 과거 시점은 현재완료 신호."],
+  ["The new cafeteria ___ next Monday.", ["will open", "opened", "has opened", "had opened"], "새 구내식당은 다음 주 월요일에 문을 연다.", "next Monday는 미래 신호."],
+  ["By the time the client arrived, the team ___ the report.", ["had finished", "finishes", "has finished", "will finish"], "고객이 도착했을 때 팀은 이미 보고서를 끝낸 상태였다.", "By the time + 과거시제면 주절은 과거완료."],
+  ["By the end of next month, Mr. Lee ___ here for ten years.", ["will have worked", "works", "has worked", "worked"], "다음 달 말이면 이 씨는 여기서 일한 지 10년이 된다.", "By + 미래 시점과 for + 기간이 함께 나오면 미래완료."],
+  ["The technician ___ the printer right now.", ["is repairing", "repaired", "had repaired", "has been repaired"], "기술자가 지금 프린터를 수리하고 있다.", "right now는 현재진행 신호. 목적어가 있으니 능동태."],
+  ["If the shipment ___ late tomorrow, please notify the store manager.", ["arrives", "will arrive", "arrived", "had arrived"], "내일 배송이 늦게 도착하면 점장에게 알려 주세요.", "시간·조건 부사절에서는 미래 일도 현재시제로 쓴다."],
+  ["Mr. Kim ___ with a client when the fire alarm rang.", ["was meeting", "meets", "has met", "will meet"], "화재경보가 울렸을 때 김 씨는 고객과 만나고 있었다.", "과거의 한순간에 진행 중이던 일은 과거진행."],
+  ["The board ___ every first Tuesday of the month.", ["meets", "meeting", "to meet", "is met"], "이사회는 매달 첫째 화요일에 열린다.", "every가 붙은 반복되는 일은 현재시제."],
+  ["Over the past five years, the firm ___ its staff by 40 percent.", ["has expanded", "expands", "will expand", "is expanding"], "지난 5년 동안 그 회사는 직원을 40퍼센트 늘렸다.", "Over the past + 기간은 현재완료 신호."]]],
+ ['수일치와 태','#c8202b',[
+  ["The list of approved vendors ___ on the intranet.", ["is", "are", "have", "being"], "승인된 공급업체 목록은 사내망에 있다.", "주어는 vendors가 아니라 The list. of 뒤는 건너뛰고 본다."],
+  ["Each of the employees ___ a personal locker.", ["has", "have", "having", "to have"], "직원마다 개인 사물함이 있다.", "Each of + 복수명사는 단수 동사를 쓴다."],
+  ["The meeting ___ because of the storm.", ["was canceled", "canceled", "has canceled", "canceling"], "폭풍 때문에 회의가 취소되었다.", "회의는 취소되는 대상이고 뒤에 목적어가 없으니 수동태."],
+  ["All applications ___ by the hiring committee.", ["are reviewed", "review", "reviews", "reviewing"], "모든 지원서는 채용 위원회가 검토한다.", "by + 행위자가 있으면 수동태를 먼저 떠올리자."],
+  ["The new policy ___ to all full-time staff.", ["applies", "apply", "applying", "have applied"], "새 정책은 모든 정규직 직원에게 적용된다.", "주어 policy는 단수. apply to는 ‘~에 적용되다’."],
+  ["Refreshments ___ in the lobby after the seminar.", ["will be served", "will serve", "serving", "serves"], "세미나가 끝나면 로비에서 다과가 제공된다.", "다과는 제공되는 대상이니 수동태."],
+  ["A number of customers ___ refunds.", ["have requested", "has requested", "requesting", "is requesting"], "많은 고객이 환불을 요청했다.", "A number of(많은) + 복수명사는 복수 동사."],
+  ["The number of online orders ___ steadily.", ["is growing", "are growing", "grow", "have grown"], "온라인 주문 수가 꾸준히 늘고 있다.", "The number of(~의 수)는 단수 동사. A number of와 구별하자."],
+  ["Employees ___ to wear identification badges at all times.", ["are required", "require", "requiring", "requires"], "직원은 항상 신분증을 착용해야 한다.", "be required to는 ‘~해야 한다’."],
+  ["The brochure ___ by the design department last week.", ["was created", "created", "creates", "has created"], "그 안내 책자는 지난주에 디자인 부서에서 만들었다.", "by + 행위자는 수동태, last week는 과거시제."]]],
+ ['준동사','#8a4b00',[
+  ["We decided ___ the launch until spring.", ["to postpone", "postponing", "postpone", "postponed"], "우리는 출시를 봄까지 미루기로 했다.", "decide는 to부정사를 목적어로 받는다. plan, hope, agree도 같다."],
+  ["Ms. Choi suggested ___ the deadline.", ["extending", "to extend", "extend", "extended"], "최 씨는 마감일을 연장하자고 제안했다.", "suggest는 동명사를 목적어로 받는다. avoid, consider, finish도 같다."],
+  ["Please let us ___ if you need assistance.", ["know", "to know", "knowing", "known"], "도움이 필요하시면 알려 주세요.", "let + 목적어 + 동사원형."],
+  ["The documents ___ to this e-mail require your signature.", ["attached", "attaching", "attach", "to attach"], "이 이메일에 첨부된 서류에는 귀하의 서명이 필요합니다.", "서류는 첨부되는 대상이니 과거분사가 뒤에서 꾸민다."],
+  ["Passengers ___ for Flight 207 should go to Gate 12.", ["waiting", "waited", "wait", "waits"], "207편을 기다리는 승객은 12번 탑승구로 가야 한다.", "승객이 직접 기다리니 현재분사. 문장의 동사는 should go다."],
+  ["The company is committed to ___ excellent service.", ["providing", "provide", "provides", "provision"], "그 회사는 훌륭한 서비스를 제공하는 데 전념한다.", "be committed to의 to는 전치사라서 동명사가 온다."],
+  ["___ the survey, click the link below.", ["To complete", "Completing", "Completed", "Complete"], "설문조사를 작성하려면 아래 링크를 누르세요.", "문장 앞에서 ‘~하기 위해’라는 목적은 to부정사."],
+  ["The manager asked the staff ___ early on Friday.", ["to arrive", "arriving", "arrive", "arrived"], "관리자는 직원들에게 금요일에 일찍 와 달라고 했다.", "ask + 목적어 + to부정사."],
+  ["The results were ___, so the investors were pleased.", ["encouraging", "encouraged", "encourage", "encouragement"], "결과가 고무적이어서 투자자들이 기뻐했다.", "감정을 일으키는 쪽은 -ing, 느끼는 쪽은 -ed."],
+  ["We look forward to ___ with you.", ["working", "work", "worked", "works"], "귀하와 함께 일하기를 기대합니다.", "look forward to의 to도 전치사라서 동명사가 온다."]]],
+ ['전치사','#7a2f7d',[
+  ["The store is open ___ 9 A.M. to 6 P.M.", ["from", "since", "at", "by"], "그 가게는 오전 9시부터 오후 6시까지 연다.", "from A to B는 ‘A부터 B까지’."],
+  ["Please submit the form ___ Friday at the latest.", ["by", "until", "within", "during"], "늦어도 금요일까지 양식을 제출해 주세요.", "한 번 끝내면 되는 마감은 by, 계속 이어지는 일은 until."],
+  ["The sale will continue ___ the end of the month.", ["until", "by", "within", "among"], "할인 행사는 월말까지 계속된다.", "continue처럼 이어지는 동작에는 until."],
+  ["Repairs will be completed ___ three business days.", ["within", "until", "by", "since"], "수리는 영업일 기준 3일 안에 끝난다.", "within + 기간은 ‘~ 안에’. by 뒤에는 시점이 온다."],
+  ["Phones must be turned off ___ the performance.", ["during", "while", "when", "between"], "공연 중에는 전화기를 꺼야 한다.", "during + 명사, while + 주어 + 동사."],
+  ["___ heavy rain, the outdoor event went ahead as planned.", ["Despite", "Although", "Because of", "Even"], "폭우에도 야외 행사는 예정대로 열렸다.", "뒤에 명사만 있으니 전치사 Despite. Although 뒤에는 절이 온다."],
+  ["The flight was delayed ___ mechanical problems.", ["due to", "because", "in spite", "although"], "기계 문제로 비행기가 지연되었다.", "뒤에 명사만 있으면 due to나 because of."],
+  ["Everyone ___ Mr. Davis attended the training.", ["except", "despite", "without", "beside"], "데이비스 씨를 뺀 모두가 교육에 참석했다.", "everyone, all 뒤의 except는 ‘~을 제외하고’."],
+  ["The pharmacy is located ___ the bank and the post office.", ["between", "among", "across", "through"], "약국은 은행과 우체국 사이에 있다.", "between A and B는 둘 사이, among은 셋 이상 사이."],
+  ["Ms. Lim is responsible ___ training new employees.", ["for", "to", "with", "of"], "임 씨는 신입 직원 교육을 맡고 있다.", "be responsible for는 ‘~을 책임지다’."]]],
+ ['접속사','#1f3f94',[
+  ["___ the price is high, the product sells well.", ["Although", "Despite", "Unless", "In spite of"], "가격이 비싸지만 그 제품은 잘 팔린다.", "뒤에 주어 + 동사가 있으니 접속사. 의미는 양보."],
+  ["The picnic was moved indoors ___ it was raining.", ["because", "because of", "although", "despite"], "비가 와서 야유회를 실내로 옮겼다.", "because + 절, because of + 명사."],
+  ["You cannot enter the lab ___ you have a security pass.", ["unless", "if", "despite", "without"], "보안 출입증이 없으면 실험실에 들어갈 수 없다.", "unless는 ‘~하지 않으면’. 그 자체에 부정이 들어 있다."],
+  ["Both the manager ___ the assistant attended the conference.", ["and", "or", "nor", "but"], "관리자와 비서 둘 다 회의에 참석했다.", "both A and B."],
+  ["Neither the printer ___ the copier is working.", ["nor", "or", "and", "but"], "프린터도 복사기도 작동하지 않는다.", "neither A nor B. 동사는 B에 맞춘다."],
+  ["Customers can pay either by credit card ___ in cash.", ["or", "and", "nor", "but"], "고객은 신용카드나 현금으로 결제할 수 있다.", "either A or B."],
+  ["___ the contract is signed, work will begin immediately.", ["Once", "Whether", "Despite", "During"], "계약이 체결되는 대로 바로 작업을 시작한다.", "once는 접속사로 ‘일단 ~하면’."],
+  ["The staff will check ___ the item is in stock.", ["whether", "despite", "about", "during"], "직원이 그 상품의 재고가 있는지 확인할 것이다.", "check의 목적어가 되는 절을 이끌며 ‘~인지’를 뜻하는 whether."],
+  ["Please take notes ___ the speaker is talking.", ["while", "during", "despite", "for"], "연사가 말하는 동안 메모해 주세요.", "뒤에 절이 있으니 접속사 while. during은 전치사다."],
+  ["The elevator was out of order, ___ we took the stairs.", ["so", "or", "nor", "despite"], "승강기가 고장 나서 우리는 계단으로 갔다.", "앞이 원인, 뒤가 결과면 so."]]],
+ ['관계사','#17694a',[
+  ["The consultant ___ led the workshop has twenty years of experience.", ["who", "which", "whose", "whom"], "워크숍을 이끈 컨설턴트는 경력이 20년이다.", "사람 선행사 + 바로 동사가 오면 주격 who."],
+  ["We bought a printer ___ can scan documents.", ["that", "who", "whose", "where"], "우리는 문서를 스캔할 수 있는 프린터를 샀다.", "사물 선행사의 주격은 that이나 which."],
+  ["Mr. Grant, ___ proposal was approved, will lead the project.", ["whose", "who", "which", "whom"], "제안서가 승인된 그랜트 씨가 프로젝트를 이끈다.", "뒤에 관사 없는 명사가 있고 ‘그의 제안서’라는 뜻이니 소유격 whose."],
+  ["The hotel ___ we stayed was close to the airport.", ["where", "which", "who", "what"], "우리가 묵은 호텔은 공항에서 가까웠다.", "뒤가 완전한 문장이면 관계부사. 장소는 where."],
+  ["The report, ___ was released yesterday, includes sales figures.", ["which", "that", "who", "what"], "어제 발표된 그 보고서에는 매출 수치가 들어 있다.", "쉼표 뒤에는 that을 쓰지 않는다."],
+  ["Friday is the day ___ salaries are paid.", ["when", "where", "which", "who"], "금요일은 급여가 지급되는 날이다.", "시간 선행사 + 완전한 문장이면 when."],
+  ["___ the customer wanted was a full refund.", ["What", "That", "Which", "Whose"], "그 고객이 원한 것은 전액 환불이었다.", "선행사가 없고 wanted의 목적어가 비었으니 what(~하는 것)."],
+  ["The applicant ___ we interviewed yesterday has accepted the offer.", ["whom", "whose", "which", "what"], "어제 우리가 면접한 지원자가 제안을 받아들였다.", "interviewed의 목적어가 비었으니 목적격 whom."],
+  ["The building in ___ the firm is located was built in 1985.", ["which", "that", "where", "whom"], "그 회사가 있는 건물은 1985년에 지어졌다.", "전치사 바로 뒤에는 that을 쓰지 않는다. in which = where."],
+  ["This is the reason ___ the project was delayed.", ["why", "which", "what", "who"], "이것이 프로젝트가 지연된 이유다.", "the reason + 완전한 문장이면 why."]]],
+ ['대명사','#c8202b',[
+  ["Ms. Yoon submitted ___ expense report on time.", ["her", "she", "hers", "herself"], "윤 씨는 경비 보고서를 제때 제출했다.", "명사 앞은 소유격 자리."],
+  ["The interns prepared the slides by ___.", ["themselves", "them", "they", "their"], "인턴들이 스스로 슬라이드를 준비했다.", "by oneself는 ‘혼자서, 스스로’."],
+  ["Our prices are lower than ___ of our competitors.", ["those", "that", "them", "these"], "우리 가격은 경쟁사의 가격보다 낮다.", "앞의 복수명사 prices를 대신하는 those. 단수면 that."],
+  ["A friend of ___ works at the embassy.", ["mine", "me", "my", "myself"], "내 친구 한 명이 대사관에서 일한다.", "a friend of + 소유대명사."],
+  ["The CEO ___ greeted the guests.", ["herself", "her", "she", "hers"], "최고경영자가 직접 손님들을 맞았다.", "빼도 문장이 완전하면 강조하는 재귀대명사."],
+  ["I ordered two lamps; one arrived, but ___ is still on the way.", ["the other", "other", "others", "another"], "램프 두 개를 주문했는데 하나는 왔고 나머지 하나는 오는 중이다.", "둘 중 하나는 one, 남은 하나는 the other."],
+  ["Please contact Mr. Shin or ___ if you have questions.", ["me", "I", "my", "mine"], "궁금한 점이 있으면 신 씨나 저에게 연락해 주세요.", "contact의 목적어이니 목적격."],
+  ["The company is proud of ___ commitment to quality.", ["its", "it", "itself", "it's"], "그 회사는 품질에 대한 헌신을 자랑스러워한다.", "소유격은 its. it's는 it is의 줄임말이다."],
+  ["___ who wish to attend must register by Monday.", ["Those", "They", "Them", "That"], "참석을 원하는 사람은 월요일까지 등록해야 한다.", "those who는 ‘~하는 사람들’."],
+  ["If this size does not fit, we can send you ___.", ["another", "other", "each other", "one another"], "이 사이즈가 맞지 않으면 다른 것을 보내 드릴 수 있습니다.", "정해지지 않은 다른 하나는 another. other는 단수로 혼자 쓰지 않는다."]]],
+ ['비교와 수량','#8a4b00',[
+  ["This model is ___ than the previous one.", ["lighter", "light", "lightest", "lightly"], "이 모델은 이전 모델보다 가볍다.", "than이 있으면 비교급."],
+  ["The new tower is the ___ of all the buildings in the city.", ["tallest", "taller", "tall", "more tall"], "새 타워는 그 도시의 모든 건물 중 가장 높다.", "the + 최상급 + of all."],
+  ["The new system is twice as ___ as the old one.", ["fast", "faster", "fastest", "more fast"], "새 시스템은 예전 것보다 두 배 빠르다.", "as와 as 사이는 원급."],
+  ["The repair was ___ cheaper than we expected.", ["much", "very", "more", "too"], "수리비는 예상보다 훨씬 쌌다.", "비교급 강조는 much, far, even, still. very는 쓰지 않는다."],
+  ["___ employees have completed the training; only two remain.", ["Most", "Much", "Almost", "Every"], "직원 대부분이 교육을 마쳤고 두 명만 남았다.", "most + 복수명사. almost는 부사라서 명사를 바로 꾸미지 못한다."],
+  ["There is ___ time left before the deadline, so please hurry.", ["little", "few", "many", "several"], "마감까지 시간이 거의 없으니 서둘러 주세요.", "time은 셀 수 없으니 little. few는 셀 수 있는 명사에 쓴다."],
+  ["___ participant will receive a certificate.", ["Each", "All", "Most", "Several"], "참가자마다 수료증을 받는다.", "단수명사 앞에는 each나 every."],
+  ["We received ___ complaints this month than last month.", ["fewer", "less", "few", "little"], "이번 달에는 지난달보다 불만이 적게 들어왔다.", "셀 수 있는 명사 + than이면 fewer."],
+  ["The sooner you book, the ___ the fare will be.", ["lower", "low", "lowest", "lowly"], "일찍 예약할수록 요금이 싸다.", "the + 비교급, the + 비교급은 ‘~할수록 더 ~하다’."],
+  ["The restaurant is ___ popular that reservations are essential.", ["so", "such", "too", "very"], "그 식당은 인기가 아주 많아서 예약이 필수다.", "so + 형용사 + that. such 뒤에는 명사가 온다."]]],
+ ['어휘','#7a2f7d',[
+  ["Please ___ your reservation by e-mail at least two days in advance.", ["confirm", "resemble", "consist", "inhabit"], "적어도 이틀 전에 이메일로 예약을 확인해 주세요.", "confirm a reservation 예약을 확인하다."],
+  ["The warranty is ___ for two years from the date of purchase.", ["valid", "vacant", "fluent", "reluctant"], "보증은 구매일로부터 2년간 유효하다.", "valid for + 기간 ‘~ 동안 유효한’."],
+  ["The store offers a full ___ on items returned within 30 days.", ["refund", "revenue", "resume", "reference"], "그 가게는 30일 안에 반품한 상품을 전액 환불해 준다.", "full refund 전액 환불. revenue는 수익."],
+  ["Ms. Baek will ___ the company at the trade fair.", ["represent", "remind", "respond", "remain"], "백 씨가 무역 박람회에서 회사를 대표할 것이다.", "represent 대표하다. respond는 to와 함께 쓴다."],
+  ["Due to high demand, the item is ___ out of stock.", ["temporarily", "mutually", "eagerly", "punctually"], "수요가 많아 그 상품은 일시적으로 품절이다.", "temporarily out of stock 일시 품절."],
+  ["The city plans to ___ the old library next year.", ["renovate", "refrain", "apologize", "persist"], "시는 내년에 오래된 도서관을 보수할 계획이다.", "renovate 보수하다. 나머지는 목적어를 바로 받지 못한다."],
+  ["Please ___ from using your phone in the theater.", ["refrain", "prevent", "avoid", "forbid"], "극장 안에서는 전화기 사용을 삼가 주세요.", "refrain from -ing 삼가다. avoid는 from 없이 -ing를 쓴다."],
+  ["Employees are ___ for a bonus after one year of service.", ["eligible", "capable", "accurate", "aware"], "직원은 1년 근무하면 보너스를 받을 자격이 생긴다.", "be eligible for ‘~의 자격이 있다’. capable과 aware는 of와 쓴다."],
+  ["The company will ___ travel expenses for all candidates.", ["reimburse", "commute", "enroll", "attend"], "회사는 모든 지원자의 교통비를 돌려줄 것이다.", "reimburse expenses 쓴 비용을 돌려주다."],
+  ["Interest rates are expected to remain ___ this quarter.", ["stable", "eager", "punctual", "courteous"], "이번 분기에 금리는 안정적으로 유지될 전망이다.", "remain stable 안정세를 유지하다."]]]
+];
+const $=i=>document.getElementById(i),KEY='toeic-cards-1';
+const mixed=(o,n)=>{const a=[...o];let s=n*7919+13;for(let k=3;k>0;k--){s=(s*1103515245+12345)%2147483648;const j=Math.floor(s/2147483648*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const C=G.flatMap(([g,c,l],k)=>l.map(([s,o,ko,t])=>({g,c,k,s,a:o[0],o,ko,t}))).map((c,n)=>({...c,o:mixed(c.o,n)}));
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const line=(c,tag,cls,open)=>{const [a,b]=c.s.split('___'),n=el(tag,cls);n.lang='en';const m=open?el('span','gap'):el('b','',c.a);if(open){m.setAttribute('role','img');m.setAttribute('aria-label','빈칸')}n.append(a,m,b);return n};
+let grp=-1,deck=[],i=0,res={},pick=null,up=false,marks={};
+const ids=()=>C.map((_,n)=>n).filter(n=>grp<0||C[n].k===grp);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({grp,deck,i,res,marks}))}catch(e){}};
+const start=d=>{deck=d;i=0;res={};up=false;save();draw()};
+const mark=v=>{const n=deck[i];res[n]=v;marks[n]=v;save();list()};
+
+function draw(){
+ const over=i>=deck.length,c=C[deck[i]];
+ $('sel').value=grp;
+ $('front').hidden=$('back').hidden=$('act').hidden=over;$('done').hidden=!over;
+ $('prev').disabled=i===0;$('next').disabled=over;$('shuf').disabled=over;
+ $('pos').textContent=over?'끝':`${i+1} / ${deck.length}`;
+ $('marks').className=deck.length>40?'many':'';
+ $('marks').replaceChildren(...deck.map((n,k)=>el('i',(res[n]===1?'y':res[n]===0?'n':'')+(k===i?' now':''))));
+ if(over)return finish();
+ $('stack').style.setProperty('--c',c.c);
+ const opt=el('div');opt.id='opt';opt.lang='en';
+ opt.append(...c.o.map(w=>{const b=el('button','',w);b.onclick=()=>choose(w);return b}));
+ $('front').replaceChildren(el('span','g',c.g),line(c,'p','s',true),opt);
+ $('front').classList.toggle('up',up);$('front').inert=up;
+ $('back').replaceChildren(...(up?[el('p','r '+(pick===c.a?'y':'n'),pick===c.a?'맞았어요':pick?`고른 답은 ${pick}, 정답은 ${c.a}`:`정답은 ${c.a}`),line(c,'p','s',false),el('p','d',c.ko),el('p','t',c.t)]:[]));
+ $('flip').hidden=up;$('no').hidden=!up||pick!==c.a;$('yes').hidden=!up;$('yes').style.gridColumn=$('no').hidden?'1/-1':'';
+}
+function finish(){
+ const miss=deck.filter(n=>res[n]!==1),ok=deck.length-miss.length,b=(t,f)=>{const x=el('button','',t);x.onclick=f;return x},r=el('div','row');r.style.justifyContent='center';
+ if(miss.length)r.append(b(`남은 ${miss.length}개만 다시`,()=>start(miss)));
+ r.append(b('처음부터',()=>start(ids())));
+ $('done').replaceChildren(el('p','',miss.length?`${deck.length}개 중 ${ok}개를 맞혔어요`:`${deck.length}개 모두 맞혔어요`),r);
+}
+const choose=w=>{if(up||i>=deck.length)return;pick=w;up=true;mark(w===C[deck[i]].a?1:0);draw();$('yes').focus({preventScroll:true})};
+const go=d=>{const n=Math.min(deck.length,Math.max(0,i+d));if(n===i)return;i=n;up=false;pick=null;save();draw()};
+const next=()=>{go(1);(i<deck.length?$('front').querySelector('#opt button'):$('done').querySelector('button')).focus({preventScroll:true})};
+const mix=()=>{const d=[...deck];for(let a=d.length-1;a>0;a--){const b=Math.floor(Math.random()*(a+1));[d[a],d[b]]=[d[b],d[a]]}start(d)};
+function list(){
+ $('list').replaceChildren(...G.flatMap(([g],k)=>{const dl=el('dl');C.forEach((c,n)=>{if(c.k!==k)return;const r=el('div'),dt=line(c,'dt','',false),m=marks[n];if(m!=null){const t=el('span','m '+(m?'y':'n'),m?'맞힘':'다시');t.lang='ko';dt.prepend(t)}r.append(dt,el('dd','',c.ko));dl.append(r)});return[el('h3','',g),dl]}));
+}
+$('sel').append(...[['전체',-1,C.length],...G.map((g,k)=>[g[0],k,g[2].length])].map(([t,k,n])=>{const o=el('option','',`${t} (${n})`);o.value=k;return o}));
+$('sel').onchange=e=>{grp=+e.target.value;start(ids())};
+$('flip').onclick=()=>choose(null);$('yes').onclick=next;$('no').onclick=()=>{mark(0);next()};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('shuf').onclick=mix;
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('select'))return;
+ if(e.key==='ArrowLeft')go(-1);else if(e.key==='ArrowRight')go(1);
+ else if(/^[1-4]$/.test(e.key)&&!up&&i<deck.length)choose(C[deck[i]].o[e.key-1]);
+ else if(e.key===' '&&!up&&i<deck.length&&!e.target.closest('#act,#nav,#done,a,summary')){e.preventDefault();choose(null)}
+});
+try{const s=JSON.parse(localStorage.getItem(KEY)),ok=n=>Number.isInteger(n)&&!!C[n];
+ if(s&&Array.isArray(s.deck)&&s.deck.length&&s.deck.every(ok)&&s.i>=0&&s.i<=s.deck.length){grp=s.grp;deck=s.deck;i=s.i;res=s.res||{};marks=s.marks||{}}}catch(e){}
+if(!deck.length)deck=ids();
+list();draw();
+}
+</script></body></html>
