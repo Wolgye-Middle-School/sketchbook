@@ -17,6 +17,7 @@
 - `index.html` — 앱 전체
 - `oda.html` — KOICA ODA 단어 카드 30개 (단어 목록은 파일 안 `G` 배열)
 - `toeic.html` — 토익 Part 5 유형별 연습 문장 카드 100개 (직접 지은 문장, 목록은 파일 안 `G` 배열)
+- `toeic-daily.json` — 매일 더해지는 토익 문장 10개씩. 뒤에만 덧붙이고 `python3 tools/check_toeic.py`로 검사. `toeic.html?today`로 열면 최신 묶음이 나옴
 - `bg.jpg`, `rings.png` — 스케치북 배경과 스프링 그림 (`oda.html`도 `rings.png`를 함께 사용)
 - `mp4-muxer.js` — [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 (MIT)
 
