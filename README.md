@@ -15,7 +15,8 @@
 
 ## 파일
 - `index.html` — 앱 전체
-- `bg.jpg`, `rings.png` — 스케치북 배경과 스프링 그림
+- `oda.html` — KOICA ODA 단어 카드 30개 (단어 목록은 파일 안 `G` 배열)
+- `bg.jpg`, `rings.png` — 스케치북 배경과 스프링 그림 (`oda.html`도 `rings.png`를 함께 사용)
 - `mp4-muxer.js` — [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 (MIT)
 
 ## 참고
