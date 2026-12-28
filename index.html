@@ -56,7 +56,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
 @media(min-width:900px) and (max-height:820px){#ed{max-height:calc(100vh - 140px);width:auto;max-width:100%;margin:auto}}
 </style>
 <main id="edit">
- <header><div class="row tools"></div><button id="save" class="ic" hidden title="백업파일 다운받기" aria-label="백업파일 다운받기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button id="load" class="ic" title="백업파일 복구하기" aria-label="백업파일 복구하기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></button><button class="u ic" id="goFull" title="전체화면으로" aria-label="전체화면으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
+ <header><div class="row tools"></div><button id="save" class="ic" title="백업파일 다운받기" aria-label="백업파일 다운받기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button id="load" class="ic" title="백업파일 복구하기" aria-label="백업파일 복구하기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></button><button class="u ic" id="goFull" title="전체화면으로" aria-label="전체화면으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
  <div id="desk"><div>
   <canvas id="ed" aria-label="페이지 편집 화면"></canvas>
 
@@ -424,7 +424,7 @@ let vidStop=false;
 const loadMux=()=>window.Mp4Muxer?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src='mp4-muxer.js';e.onload=ok;e.onerror=no;document.head.append(e)});
 async function makeVideo(){
  if(!('VideoEncoder' in window))return toast('이 브라우저에서는 영상을 만들 수 없어요. 컴퓨터의 크롬이나 엣지에서 해 주세요.');
- if(!DLNS)return toast('여기서는 파일을 내려받을 수 없어요. claude.ai에서 열어 주세요.');
+ 
  endInline();desel();panel();draw();
  const s=secs(),n=pages.length,FPS=30,total=n*s+(n-1)*FLIP,P=$('prog');vidStop=false;P.hidden=false;$('progB').style.width='0';$('progT').textContent='영상 만드는 중 0%';
  try{
@@ -450,7 +450,7 @@ async function makeVideo(){
    await ae.flush();if(ab)throw ab;ae.close()}
   mux.finalize();$('progB').style.width='100%';$('progT').textContent='저장할 곳을 확인해 주세요';
   const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),mb=(blob.size/1048576).toFixed(1);
-  try{await DLNS.save({filename:'sketchbook.mp4',data:blob});toast(`영상(${mmss(total)}, ${mb}MB)을 저장했어요`)}
+  try{await saveFile('sketchbook.mp4',blob);toast(`영상(${mmss(total)}, ${mb}MB)을 저장했어요`)}
   catch(e){toast(e?.code==='declined'?'저장을 취소했어요':e?.code==='too_large'?'영상이 너무 커서 저장할 수 없어요. 넘기는 간격을 줄여 보세요.':'영상을 저장하지 못했어요')}
  }catch(e){toast(e?.message==='stop'?'영상 만들기를 멈췄어요':e?.message==='codec'?'이 기기에서는 MP4 영상을 만들 수 없어요. 컴퓨터의 크롬이나 엣지에서 해 주세요.':'영상을 만들지 못했어요. 다시 해 주세요.')}
  finally{P.hidden=true;draw()}
@@ -486,9 +486,20 @@ addEventListener('keydown',e=>{
 
 /* 백업 / 전체 삭제 */
 const toUrl=b=>new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(b)});
-let DLNS=null;window.claude?.use?.('downloads').then(dl=>{if(!dl)return;DLNS=dl;$('save').hidden=false;$('save').onclick=async()=>{
- toast('백업 파일을 만드는 중이에요');try{const imgs={};for(const p of pages)for(const i of p.items)if(i.img&&!imgs[i.img]){const b=await getImg(i.img);if(b)imgs[i.img]=await toUrl(b)}
- await dl.save({filename:'sketchbook-backup.json',data:JSON.stringify({v:2,pages,imgs})});toast('백업 파일을 저장했어요')}catch(e){toast('백업 파일을 저장하지 못했어요')}}}).catch(()=>0);
+/* 파일 내려받기: claude.ai 안에서는 downloads 기능, 그 밖(일반 웹사이트)에서는 브라우저 다운로드 */
+let DLNS=null;window.claude?.use?.('downloads').then(dl=>{if(dl)DLNS=dl}).catch(()=>0);
+async function saveFile(name,blob){
+ if(DLNS){await DLNS.save({filename:name,data:blob});return}
+ if(window.claude?.use)throw{code:'unavailable'};
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`};
+$('save').onclick=async()=>{const b=$('save');if(b.disabled)return;b.disabled=true;
+ toast('백업 파일을 만드는 중이에요');try{const imgs={};let n=0;const all=new Set(pages.flatMap(p=>p.items.filter(i=>i.img).map(i=>i.img)));
+  for(const id of all){const x=await getImg(id);if(x)imgs[id]=await toUrl(x);if(++n%20===0)toast(`백업 파일을 만드는 중이에요 ${n} / ${all.size}`)}
+  const blob=new Blob([JSON.stringify({v:2,pages,imgs})],{type:'application/json'});
+  await saveFile(`sketchbook-backup-${stamp()}.json`,blob);toast(`백업 파일을 저장했어요 (${(blob.size/1048576).toFixed(1)}MB)`)}
+ catch(e){toast(e?.code==='declined'?'저장을 취소했어요':e?.code==='unavailable'?'여기서는 파일을 내려받을 수 없어요. 새로고침하거나 claude.ai에서 열어 주세요.':'백업 파일을 저장하지 못했어요')}
+ finally{b.disabled=false}};
 $('load').onclick=()=>$('fLoad').click();
 const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
