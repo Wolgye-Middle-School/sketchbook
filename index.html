@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>우리 반 스케치북</title>
-<meta name="claude:search" content="사진을 폴라로이드처럼 붙이고 글을 써서 페이지를 만드는 스케치북 앱. 사진을 끌어다 놓으면 페이지가 만들어지고, 페이지 순서는 끌어서 바꾼다. 전체화면에서 위쪽을 누르면 다음 장, 아래쪽을 누르면 이전 장으로 넘어가며 자동 넘기기로 녹화할 수 있다. 나무 책상 위 스프링 스케치북 모양의 디지털 앨범, 플립북, 슬라이드쇼.">
+<meta name="claude:search" content="사진을 폴라로이드처럼 붙이고 글을 써서 페이지를 만드는 스케치북 앱. 사진을 끌어다 놓으면 페이지가 만들어지고, 페이지 순서는 끌어서 바꾼다. 전체화면에서 위쪽을 누르면 다음 장, 아래쪽을 누르면 이전 장으로 넘어가며 자동 넘기기로 녹화할 수 있고, 비밀번호로 잠근 크리스마스 QR을 만들어 휴대폰에서 볼 수 있다. 나무 책상 위 스프링 스케치북 모양의 디지털 앨범, 플립북, 슬라이드쇼.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gamja+Flower&family=Jua&family=Nanum+Pen+Script&display=swap">
 <style>
@@ -17,7 +17,23 @@ canvas{display:block;width:100%}
 input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><style>
+.viewing #edit{display:none}
+#qrd{position:fixed;inset:0;z-index:10;background:#2a2119aa;display:grid;place-items:center;padding:12px}
+.qbox{background:var(--pa);border-radius:16px;width:min(460px,100%);max-height:94vh;overflow:auto;padding:18px;display:grid;gap:12px}
+.qhead{display:flex;justify-content:space-between;align-items:center}.qbox h2{margin:0;font-weight:400;font-size:24px}.qbox h3{margin:6px 0 0;font-weight:400;font-size:18px}
+.qbox label{display:grid;gap:4px;font-size:15px}.qbox input{min-height:44px;border:2px solid var(--ln);border-radius:10px;padding:0 12px;background:#fff;width:100%}
+.qnote{margin:0;font-size:14px;color:#6b5a44}#qrForm,#qrOut{display:grid;gap:10px}#qrC{width:min(320px,100%);margin:auto;border-radius:12px}
+#qList{list-style:none;margin:0;padding:0;display:grid;gap:8px}#qList li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f1e7d3;border-radius:10px;padding:8px}#qList li b{flex:1;font-weight:400;min-width:120px}#qList button{min-height:36px;padding:4px 10px;font-size:14px}
+#qProg p{margin:6px 0 0;font-size:14px}
+#mview{position:fixed;inset:0;background:#241a11;color:#fff;display:grid;place-items:center;overflow:hidden}
+#mlog{display:grid;gap:12px;width:min(360px,88vw);text-align:center}#mlog h1{margin:0;font-weight:400;font-size:28px;color:var(--y)}#mlog p{margin:0}
+#mlog input{min-height:52px;border:0;border-radius:12px;padding:0 14px;font-size:18px;text-align:center;background:var(--pa)}#mlog button{min-height:52px;font-size:19px}#mErr{color:#ffb4b4;min-height:1.5em}
+#mbook{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+#mv{width:min(100vw,calc((100dvh - 70px)*1.7768));touch-action:none;-webkit-tap-highlight-color:transparent}
+#mHint{margin:0;font-size:14px;opacity:.75}@media(orientation:landscape){#mHint{display:none}}
+#mbar{display:flex;gap:8px;align-items:center}#mbar button{font-size:24px}#mvc{min-width:70px;text-align:center}
+</style><script>if(/^#s-[0-9a-f]+$/.test(location.hash))document.documentElement.classList.add("viewing")</script></head><body>
 <style>
 #edit{max-width:1900px;margin:auto;padding:8px 10px 28px}
 #edit header{display:flex;gap:8px;align-items:center;margin-bottom:10px}
@@ -56,7 +72,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
 @media(min-width:900px) and (max-height:820px){#ed{max-height:calc(100vh - 140px);width:auto;max-width:100%;margin:auto}}
 </style>
 <main id="edit">
- <header><div class="row tools"></div><button id="save" class="ic" title="백업파일 다운받기" aria-label="백업파일 다운받기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button id="load" class="ic" title="백업파일 복구하기" aria-label="백업파일 복구하기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></button><button class="u ic" id="goFull" title="전체화면으로" aria-label="전체화면으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
+ <header><div class="row tools"></div><button id="goQR" class="ic" title="QR로 공유하기" aria-label="QR로 공유하기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button><button id="save" class="ic" title="백업파일 다운받기" aria-label="백업파일 다운받기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button id="load" class="ic" title="백업파일 복구하기" aria-label="백업파일 복구하기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></button><button class="u ic" id="goFull" title="전체화면으로" aria-label="전체화면으로"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></header>
  <div id="desk"><div>
   <canvas id="ed" aria-label="페이지 편집 화면"></canvas>
 
@@ -112,12 +128,37 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
  <div id="prog" hidden role="status"><div><p id="progT">영상 만드는 중</p><div class="pbar"><i id="progB"></i></div><button id="progX">취소</button></div></div>
 </main>
 <textarea id="inl" hidden spellcheck="false" aria-label="글 내용 바로 고치기"></textarea>
+<div id="qrd" hidden role="dialog" aria-modal="true" aria-labelledby="qrT"><div class="qbox">
+ <div class="qhead"><h2 id="qrT">QR로 공유하기</h2><button class="ic" id="qrX" aria-label="닫기">✕</button></div>
+ <div id="qrForm">
+  <p class="qnote">스케치북 전체를 비밀번호로 잠가서 올려요. QR을 찍고 비밀번호를 넣은 사람만 볼 수 있어요. 사진은 이 기기에서 잠근 뒤 올라가서, 비밀번호 없이는 아무도 열 수 없어요.</p>
+  <label>제목 <input id="qTitle" maxlength="40" value="느티나무반 스케치북"></label>
+  <label>비밀번호 <input id="qPw" type="password" autocomplete="new-password" minlength="6" placeholder="6자 이상"></label>
+  <label>비밀번호 확인 <input id="qPw2" type="password" autocomplete="new-password"></label>
+  <button class="r" id="qGo">QR 만들기</button>
+  <div id="qProg" hidden><div class="pbar"><i id="qBar"></i></div><p id="qMsg"></p></div>
+ </div>
+ <div id="qrOut" hidden>
+  <canvas id="qrC" aria-label="공유 QR 코드"></canvas>
+  <p class="qnote">비밀번호는 QR과 따로 알려 주세요.</p>
+  <input id="qLink" readonly aria-label="공유 주소">
+  <div class="row"><button class="r" id="qSave">QR 이미지 저장</button><button id="qCopy">주소 복사</button><button id="qNew">새로 만들기</button></div>
+ </div>
+ <h3>만든 공유</h3><ul id="qList"></ul>
+</div></div>
+<main id="mview" hidden>
+ <form id="mlog"><h1 id="mTitle">느티나무반 스케치북</h1><p>비밀번호를 넣으면 스케치북이 열려요.</p>
+  <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p></form>
+ <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
+  <p id="mHint">가로로 돌리면 더 크게 볼 수 있어요</p>
+  <div id="mbar"><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div></div>
+</main>
 <div id="drop" hidden><span>여기에 사진을 놓으세요</span></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="fMany" accept="image/*" multiple hidden><input type="file" id="fOne" accept="image/*" hidden><input type="file" id="fLoad" accept=".json,application/json" hidden>
 <script>
 {
-const $=i=>document.getElementById(i),W=1672,H=941,HY=112,BOT=889,CX=836,CY=470;
+const VIEW=/^#s-[0-9a-f]+$/.test(location.hash),$=i=>document.getElementById(i),W=1672,H=941,HY=112,BOT=889,CX=836,CY=470;
 const uid=()=>Math.random().toString(36).slice(2,10),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const COL=['#2a2119','#c8202b','#1f3f94','#17694a','#d98a00','#d2568c'],TAPE=['#f5d04ecc','#86b6e8cc','#f295a5cc','#93cc8ccc','#b99be0cc','#f2a057cc','#62c4bccc','#bf9a6ccc'];
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)};
@@ -128,9 +169,9 @@ const openDb=()=>new Promise(r=>{try{const q=indexedDB.open('sketchbook',1);q.on
 const rq=(s,m,f)=>new Promise((r,j)=>{const t=db.transaction(s,m),q=f(t.objectStore(s));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>j(t.error)});
 const failed=()=>{if(!saveBad){saveBad=true;toast('이 브라우저에 저장할 수 없어요. 창을 닫기 전에 백업 파일을 저장하세요.')}};
 const putImg=async(id,b)=>{mem.set(id,b);if(!db)return failed();try{await rq('img','readwrite',s=>s.put(b,id));mem.delete(id)}catch(e){failed()}};
-const getImg=async id=>mem.get(id)||(db?await rq('img','readonly',s=>s.get(id)).catch(()=>null):null);
-let sT;const save=()=>{clearTimeout(sT);sT=setTimeout(flush,250)};
-const flush=()=>{clearTimeout(sT);if(!db)return failed();rq('kv','readwrite',s=>s.put(JSON.stringify(pages),'pages')).catch(failed)};
+const getImg=async id=>mem.get(id)||(VIEW?await viewImg(id):db?await rq('img','readonly',s=>s.get(id)).catch(()=>null):null);
+let sT;const save=()=>{if(VIEW)return;clearTimeout(sT);sT=setTimeout(flush,250)};
+const flush=()=>{clearTimeout(sT);if(VIEW)return;if(!db)return failed();rq('kv','readwrite',s=>s.put(JSON.stringify(pages),'pages')).catch(failed)};
 addEventListener('pagehide',()=>db&&flush());
 
 /* 데이터: 사진은 원본 비율(a) 그대로 전체가 보인다 */
@@ -220,7 +261,7 @@ function frame(g,t){
 
 
 /* 화면 그리기: 편집 화면과 전체화면이 같은 함수를 쓴다 */
-const ed=$('ed'),st=$('st'),inPlay=()=>!$('play').hidden,cv=()=>inPlay()?st:ed;
+const ed=$('ed'),st=$('st'),mv=$('mv'),inPlay=()=>!$('play').hidden,cv=()=>VIEW?mv:inPlay()?st:ed;
 let anim=false,playing=false,run=0,autoT=0,sound=true,ac=null;
 function draw(){
  if(anim)return;const c=cv(),g=scaled(c,cssW(c));full(g,page());if(playing)return;const u=W/(c.clientWidth||W);
@@ -252,7 +293,7 @@ function panel(){
  else{if($('txt').value!==i.text)$('txt').value=i.text;seg('fnt',i.font);seg('cols',i.color)}
 }
 function refresh(){
- cur=clamp(cur,0,pages.length-1);if(!item())sel=null;{const ids=new Set(page()?.items.map(i=>i.id));for(const id of[...multi])if(!ids.has(id))multi.delete(id)}$('pgt').textContent=`/ ${pages.length}쪽`;panel();label();redraw();mark();
+ cur=clamp(cur,0,pages.length-1);if(!item())sel=null;{const ids=new Set(page()?.items.map(i=>i.id));for(const id of[...multi])if(!ids.has(id))multi.delete(id)}$('pgt').textContent=`/ ${pages.length}쪽`;if(VIEW)$('mvc').textContent=`${cur+1} / ${pages.length}`;panel();label();redraw();mark();
 }
 
 /* 페이지 목록: 누르면 이동, 끌면 순서 바꾸기, 휴지통으로 삭제 */
@@ -510,9 +551,97 @@ $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 
 function splitPages(){return 0}
 
+/* ── QR 공유: 비밀번호로 잠근(AES-GCM) 스케치북을 올리고, QR로 여는 보기 전용 화면 ── */
+const SHARE_BASE='https://claude.ai/artifact/7ZXknKTTYJkUyk2qwDTGWQ',ITER=310000;
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const unb64=s=>{const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a};
+const hex=s=>[...s].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join(''),unhex=h=>h.match(/../g).map(x=>String.fromCharCode(parseInt(x,16))).join('');
+const kdf=async(pw,salt,it)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])};
+const seal=async(key,u8)=>{const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,u8)))}};
+const open_=async(key,o)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.ct)));
+const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e)});
+let ASSETS;const assetsNS=()=>ASSETS??=(window.claude?.use?window.claude.use('assets').catch(()=>null):Promise.resolve(null));
+const getShares=async()=>{try{return JSON.parse(localStorage.getItem('sb-shares')||'[]')}catch(e){return[]}};
+const putShares=s=>{try{localStorage.setItem('sb-shares',JSON.stringify(s))}catch(e){}};
+const shareUrl=id=>SHARE_BASE+'#s-'+hex(id);
+async function shrinkBlob(b){const bm=await createImageBitmap(b),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+async function makeShare(pw,title,prog){
+ const A=await assetsNS();if(!A)throw{code:'noassets'};
+ const up=async(obj)=>{for(let t=0;;t++){try{return await A.upload(new Blob([JSON.stringify(obj)],{type:'application/json'}),{type:'application/json'})}catch(e){if(t<1&&(e?.code==='store_unavailable'||e?.code==='rate_limited')){await new Promise(r=>setTimeout(r,2500));continue}throw e}}};
+ const salt=crypto.getRandomValues(new Uint8Array(16)),key=await kdf(pw,salt,ITER),done=[];
+ try{
+  const ids=[...new Set(pages.flatMap(p=>p.items.filter(i=>i.t==='p'&&i.img).map(i=>i.img)))],chunks=[];let part=[],size=0,n=0;
+  const push_=async()=>{if(!part.length)return;const hb=new TextEncoder().encode(JSON.stringify(part.map(x=>[x.id,x.b.length]))),u=new Uint8Array(4+hb.length+size);new DataView(u.buffer).setUint32(0,hb.length);u.set(hb,4);let o=4+hb.length;for(const x of part){u.set(x.b,o);o+=x.b.length}
+   const r=await up(await seal(key,u));done.push(r.id);chunks.push({a:r.id,ids:part.map(x=>x.id)});part=[];size=0};
+  for(const id of ids){const b=await getImg(id);if(b){const s=await shrinkBlob(b);if(s){const u=new Uint8Array(await s.arrayBuffer());part.push({id,b:u});size+=u.length}}prog(++n/ids.length*.95,`사진 잠그고 올리는 중 ${n} / ${ids.length}`);if(size>2.5e6)await push_()}
+  await push_();
+  const body=new TextEncoder().encode(JSON.stringify({title,at:Date.now(),pages,chunks}));
+  const r=await up({v:1,salt:b64(salt),iter:ITER,...await seal(key,body)});done.push(r.id);prog(1,'완료');
+  const s=await getShares();s.unshift({id:r.id,title,at:Date.now(),assets:done});putShares(s);return r.id;
+ }catch(e){for(const a of done)A.delete(a).catch(()=>0);throw e}
+}
+/* 크리스마스 QR: 이어진 초록 모듈, 둥근 눈, 가운데 트리 (오류 복구 H) */
+function drawQR(c,url,title){
+ const q=qrcode(0,'H');q.addData(url);q.make();const n=q.getModuleCount(),s=14,m=4,cap=title?70:0,S=(n+2*m)*s;c.width=S;c.height=S+cap;const g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,S,S+cap);
+ const fin=(r,k)=>(r<7&&k<7)||(r<7&&k>=n-7)||(r>=n-7&&k<7),T=Math.round(n*.2)|1,t0=(n-T)>>1,hole=(r,k)=>r>=t0&&r<t0+T&&k>=t0&&k<t0+T;
+ const on=(r,k)=>r>=0&&k>=0&&r<n&&k<n&&!fin(r,k)&&!hole(r,k)&&q.isDark(r,k);
+ const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#2fa585');gr.addColorStop(1,'#2f7d6d');g.fillStyle=gr;
+ const X=k=>(k+m)*s,Y=r=>(r+m)*s,w=s*.9,o=(s-w)/2;
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++){if(!on(r,k))continue;g.beginPath();g.arc(X(k)+s/2,Y(r)+s/2,w/2,0,7);g.fill();if(on(r,k+1))g.fillRect(X(k)+s/2,Y(r)+o,s,w);if(on(r+1,k))g.fillRect(X(k)+o,Y(r)+s/2,w,s)}
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;g.fillStyle='#f4a3a3';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(!q.isDark(r,k)&&!fin(r,k)&&!hole(r,k)&&rnd()<.05){g.beginPath();g.arc(X(k)+s/2,Y(r)+s/2,s*.15,0,7);g.fill()}
+ const rr=(x,y,w,h,ra)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,ra):g.rect(x,y,w,h)};
+ for(const[r,k]of[[0,0],[0,n-7],[n-7,0]]){const x=X(k),y=Y(r);g.fillStyle=gr;rr(x,y,7*s,7*s,2.2*s);g.fill();g.fillStyle='#fff';rr(x+s,y+s,5*s,5*s,1.5*s);g.fill();g.fillStyle='#b3201f';g.beginPath();g.arc(x+3.5*s,y+3.5*s,1.55*s,0,7);g.fill()}
+ const cx=X(t0)+T*s/2,cy=Y(t0)+T*s/2,h=T*s*.9;
+ g.fillStyle='#d93838';for(const[f,wid]of[[.18,.42],[.42,.62],[.68,.84]]){g.beginPath();g.moveTo(cx,cy-h/2+h*(f-.2));g.lineTo(cx+wid*h/2,cy-h/2+h*f+h*.12);g.lineTo(cx-wid*h/2,cy-h/2+h*f+h*.12);g.closePath();g.fill()}
+ g.fillRect(cx-h*.06,cy+h*.33,h*.12,h*.14);
+ g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,ra=i%2?h*.045:h*.1;g.lineTo(cx+ra*Math.cos(a),cy-h/2+h*.04+ra*Math.sin(a))}g.closePath();g.fill();
+ g.fillStyle='#fff';for(const[dx,dy]of[[-.08,-.1],[.1,.05],[-.14,.22],[.05,.3],[.16,.26]]){g.beginPath();g.arc(cx+dx*h,cy+dy*h,h*.018,0,7);g.fill()}
+ if(title){g.fillStyle='#2f7d6d';g.font=`${Math.round(cap*.5)}px Jua,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(title,S/2,S+cap*.35)}
+}
+async function qrOpen(){$('qrd').hidden=false;$('qrForm').hidden=false;$('qrOut').hidden=true;$('qProg').hidden=true;$('qPw').value=$('qPw2').value='';await listShares();$('qPw').focus()}
+async function listShares(){const s=await getShares(),L=$('qList');L.replaceChildren();if(!s.length){const li=document.createElement('li');li.textContent='아직 없어요';L.append(li);return}
+ for(const x of s){const li=document.createElement('li'),b=document.createElement('b');b.textContent=`${x.title} · ${new Date(x.at).toLocaleDateString('ko-KR')}`;const sh=document.createElement('button');sh.textContent='QR 보기';sh.onclick=()=>showQR(x.id,x.title);const del=document.createElement('button');del.textContent='삭제';
+  del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='정말 삭제';return}del.disabled=true;const A=await assetsNS();if(!A)return toast('claude.ai에서 열어야 지울 수 있어요');for(const a of x.assets)await A.delete(a).catch(()=>0);putShares((await getShares()).filter(y=>y.id!==x.id));toast('공유를 지웠어요. 이제 이 QR로는 열 수 없어요.');listShares()};
+  li.append(b,sh,del);L.append(li)}}
+async function showQR(id,title){if(!window.qrcode)await loadJs('qrcode.js');const u=shareUrl(id);drawQR($('qrC'),u,title);$('qLink').value=u;$('qrForm').hidden=true;$('qrOut').hidden=false;$('qrOut').dataset.title=title}
+$('goQR').onclick=()=>qrOpen();$('qrX').onclick=()=>$('qrd').hidden=true;$('qNew').onclick=()=>qrOpen();
+$('qrd').onclick=e=>{if(e.target===$('qrd'))$('qrd').hidden=true};
+$('qGo').onclick=async()=>{const pw=$('qPw').value,t=$('qTitle').value.trim()||'느티나무반 스케치북';
+ if(pw.length<6)return toast('비밀번호는 6자 이상으로 해 주세요');if(pw!==$('qPw2').value)return toast('비밀번호 확인이 달라요');
+ $('qGo').disabled=true;$('qProg').hidden=false;try{if(!window.qrcode)await loadJs('qrcode.js');const id=await makeShare(pw,t,(f,msg)=>{$('qBar').style.width=Math.round(f*100)+'%';$('qMsg').textContent=msg});await showQR(id,t);listShares()}
+ catch(e){toast(e?.code==='noassets'?'QR 공유는 claude.ai에서 이 스케치북 주인만 만들 수 있어요':e?.code==='quota_or_state'?'저장 공간이 꽉 찼어요. 예전 공유를 지우고 다시 해 주세요.':'공유를 만들지 못했어요. 다시 해 주세요.')}
+ finally{$('qGo').disabled=false;$('qProg').hidden=true}};
+$('qSave').onclick=()=>$('qrC').toBlob(b=>saveFile('sketchbook-qr.png',b).catch(e=>toast(e?.code==='declined'?'저장을 취소했어요':'QR 이미지를 저장하지 못했어요')),'image/png');
+$('qCopy').onclick=()=>{const v=$('qLink').value;navigator.clipboard?.writeText(v).then(()=>toast('주소를 복사했어요'),()=>{$('qLink').select();toast('주소를 길게 눌러 복사해 주세요')})};
+
+/* 보기 전용 화면 (QR로 연 사람) */
+let VKEY=null;const VCH=new Map(),VIDX=new Map();
+async function viewImg(id){const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch('/_blob/'+c.a)).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
+async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw').focus();
+ const id=unhex(location.hash.slice(3));let man=null;
+ $('mlog').onsubmit=async e=>{e.preventDefault();$('mErr').textContent='';$('mGo').disabled=true;$('mGo').textContent='여는 중…';
+  try{if(!man){const r=await fetch('/_blob/'+id);if(!r.ok)throw{t:'gone'};man=await r.json()}
+   VKEY=await kdf($('mPw').value,unb64(man.salt),man.iter||ITER);let d;try{d=JSON.parse(new TextDecoder().decode(await open_(VKEY,man)))}catch(x){throw{t:'pw'}}
+   pages=d.pages;for(const c of d.chunks)for(const i of c.ids)VIDX.set(i,c);cur=0;document.title=d.title||document.title;
+   $('mlog').hidden=true;$('mbook').hidden=false;refresh();ready(pages[1])}
+  catch(x){$('mErr').textContent=x?.t==='pw'?'비밀번호가 틀렸어요':x?.t==='gone'?'공유가 지워졌거나 주소가 잘못됐어요':'열지 못했어요. 인터넷 연결을 확인해 주세요.'}
+  finally{$('mGo').disabled=false;$('mGo').textContent='열기'}};
+ const mvc=$('mv');let sy=0,st0=0,vAuto=0;
+ mvc.onpointerdown=e=>{sy=e.clientY;st0=Date.now()};
+ mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=e.clientY-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);const r=mvc.getBoundingClientRect();flip(e.clientY-r.top<r.height/2?1:-1)};
+ $('mPrev').onclick=()=>flip(-1);$('mNext').onclick=()=>flip(1);
+ const stopAuto=()=>{clearInterval(vAuto);vAuto=0;$('mAuto').textContent='▶'};
+ $('mAuto').onclick=()=>{if(vAuto)return stopAuto();swish();$('mAuto').textContent='❚❚';vAuto=setInterval(()=>{if(cur>=pages.length-1)return stopAuto();flip(1)},5000)};
+ $('mFull').onclick=()=>{try{document.documentElement.requestFullscreen?.()?.catch(()=>0)}catch(e){}};
+ addEventListener('keydown',e=>{if($('mbook').hidden)return;const d={ArrowUp:1,ArrowRight:1,' ':1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();flip(d)}});
+}
+
 (async()=>{
- [bg,rings,db]=await Promise.all([pic('bg.jpg'),pic('rings.png'),openDb()]);
+ [bg,rings,db]=await Promise.all([pic('bg.jpg'),pic('rings.png'),VIEW?null:openDb()]);
  if(!bg||!rings)return toast('스케치북 그림을 불러오지 못했어요. 새로고침해 주세요.');
+ if(VIEW)return startView();
  try{const s=db&&await rq('kv','readonly',o=>o.get('pages'));pages=s?JSON.parse(s):[]}catch(e){pages=[]}
  if(!pages.length)pages=sample();
  else try{const used=new Set(pages.flatMap(p=>p.items.map(i=>i.img)));for(const k of await rq('img','readonly',o=>o.getAllKeys()))if(!used.has(k))rq('img','readwrite',o=>o.delete(k))}catch(e){}
