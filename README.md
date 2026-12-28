@@ -30,4 +30,4 @@
 - 각자의 스케치북은 그 사람 브라우저(IndexedDB)에만 저장돼서, 같은 사이트에 들어와도 서로 보이지 않습니다.
 - **QR로 공유하기**를 누르면 스케치북 전체를 브라우저 안에서 비밀번호로 잠근 뒤(PBKDF2 + AES-GCM) 올립니다. 서버에는 잠긴 데이터만 저장되고, 비밀번호와 원본 사진은 서버로 가지 않습니다.
 - QR을 찍으면 휴대폰용 보기 화면이 열리고, 비밀번호를 넣어야 볼 수 있습니다.
-- Vercel에서 쓰려면 프로젝트에 **Vercel Blob** 저장소를 연결해야 합니다 (Storage → Create → Blob → 이 프로젝트에 Connect). 연결하면 `BLOB_READ_WRITE_TOKEN`이 자동으로 들어가고, `api/share.js`가 이를 사용합니다.
+- Vercel에서 쓰려면 프로젝트에 **Vercel Blob** 저장소를 연결해야 합니다 (Storage → Create → Blob → 이 프로젝트에 Connect). 연결하면 `BLOB_STORE_ID`(OIDC 방식) 또는 `BLOB_READ_WRITE_TOKEN`이 자동으로 들어가고, `api/share.js`가 어느 쪽이든 사용합니다. 별도 비밀 환경변수는 필요 없습니다.

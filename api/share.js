@@ -1,7 +1,7 @@
 // 암호화된 스케치북 공유 저장소 (Vercel Blob)
 // 서버는 브라우저에서 이미 비밀번호로 잠근 데이터만 받아 보관한다. 비밀번호와 원본 사진은 서버에 오지 않는다.
 import { put, get, list, del } from '@vercel/blob';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 const ID = /^[0-9a-f]{20}$/;
 const FILE = /^(m|c\d{1,3})\.json$/;
@@ -14,10 +14,14 @@ const tryBoth = async fn => {
   catch (e) { const r = await fn('public'); ACCESS = 'public'; return r; }
 };
 
-const secret = () => process.env.SHARE_SECRET || process.env.BLOB_READ_WRITE_TOKEN || '';
-const keyFor = id => createHmac('sha256', secret()).update('share:' + id).digest('hex');
-const okKey = (id, key) => {
-  const a = Buffer.from(keyFor(id)), b = Buffer.from(String(key || ''));
+// 공유마다 무작위 열쇠를 만들고, 서버에는 그 해시만 s/<id>/k.json 으로 남긴다 (비밀 환경변수 필요 없음)
+const sha = k => createHash('sha256').update(String(k)).digest('hex');
+const readText = async p => { const r = await tryBoth(a => get(p, { access: a })); if (!r || r.statusCode !== 200) return null; return await new Response(r.stream).text(); };
+const okKey = async (id, key) => {
+  if (!/^[0-9a-f]{64}$/.test(String(key || ''))) return false;
+  let h; try { h = JSON.parse(await readText(`s/${id}/k.json`) || 'null')?.h; } catch (e) { return false; }
+  if (typeof h !== 'string') return false;
+  const a = Buffer.from(h), b = Buffer.from(sha(key));
   return a.length === b.length && timingSafeEqual(a, b);
 };
 const readBody = req => new Promise((ok, no) => {
@@ -32,12 +36,13 @@ const sealed = o => o && typeof o.iv === 'string' && typeof o.ct === 'string' &&
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!secret()) return res.status(500).json({ error: 'not_configured' });
   const { op, id, f, key } = req.query;
   try {
     if (op === 'new' && req.method === 'POST') {
-      const nid = randomBytes(10).toString('hex');
-      return res.status(200).json({ id: nid, key: keyFor(nid) });
+      const nid = randomBytes(10).toString('hex'), k = randomBytes(32).toString('hex');
+      try { await tryBoth(a => put(`s/${nid}/k.json`, JSON.stringify({ h: sha(k) }), { access: a, contentType: 'application/json', addRandomSuffix: false })); }
+      catch (e) { return res.status(500).json({ error: 'not_configured' }); }
+      return res.status(200).json({ id: nid, key: k });
     }
     if (!ID.test(String(id || ''))) return res.status(400).json({ error: 'bad_id' });
     if (op === 'get' && req.method === 'GET') {
@@ -52,7 +57,7 @@ export default async function handler(req, res) {
       return res.end();
     }
     if (op === 'put' && req.method === 'POST') {
-      if (!okKey(id, key)) return res.status(403).json({ error: 'bad_key' });
+      if (!(await okKey(id, key))) return res.status(403).json({ error: 'bad_key' });
       if (!FILE.test(String(f || ''))) return res.status(400).json({ error: 'bad_file' });
       const body = await readBody(req);
       if (body.length > MAX) return res.status(413).json({ error: 'too_large' });
@@ -62,7 +67,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
     if (op === 'del' && req.method === 'POST') {
-      if (!okKey(id, key)) return res.status(403).json({ error: 'bad_key' });
+      if (!(await okKey(id, key))) return res.status(403).json({ error: 'bad_key' });
       const { blobs } = await list({ prefix: `s/${id}/` });
       if (blobs.length) await del(blobs.map(b => b.url));
       return res.status(200).json({ deleted: blobs.length });
