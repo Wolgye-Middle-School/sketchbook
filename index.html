@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>우리 반 스케치북</title>
 <meta name="claude:search" content="사진을 폴라로이드처럼 붙이고 글을 써서 페이지를 만드는 스케치북 앱. 사진을 끌어다 놓으면 페이지가 만들어지고, 페이지 순서는 끌어서 바꾼다. 전체화면에서 위쪽을 누르면 다음 장, 아래쪽을 누르면 이전 장으로 넘어가며 자동 넘기기로 녹화할 수 있고, 비밀번호로 잠근 크리스마스 QR을 만들어 휴대폰에서 볼 수 있다. 나무 책상 위 스프링 스케치북 모양의 디지털 앨범, 플립북, 슬라이드쇼.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="스케치북">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gamja+Flower&family=Jua&family=Nanum+Pen+Script&display=swap">
 <style>
 :root{color-scheme:light;--y:#f6c531;--ink:#2a2119;--red:#c8202b;--blue:#1f3f94;--pa:#fffdf8;--ln:#d9cbb2}
@@ -35,9 +36,11 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #mv{display:block;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #mHint{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:99px;background:#241a11cc;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
 #mbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px;border-radius:16px;background:#241a11b3;transition:opacity .4s}
+html.viewing,html.viewing *{touch-action:manipulation;-webkit-touch-callout:none}html.viewing #mv{touch-action:none}
+#mTip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,86%);padding:18px 20px;border-radius:16px;background:#fffdf8;color:#2b211a;font-size:17px;line-height:1.55;text-align:center;box-shadow:0 10px 40px #0008}#mTip[hidden]{display:none}#mTip b{color:#b3201f}#mTip button{margin-top:12px;min-height:44px;padding:0 22px;font-size:17px}
 #mbar.off{opacity:0;pointer-events:none}#mHint.off{opacity:0}
 #mbar button{font-size:22px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0}#mvc{min-width:70px;text-align:center}
-</style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash))document.documentElement.classList.add("viewing")</script></head><body>
+</style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash)){document.documentElement.classList.add("viewing");document.querySelector('meta[name=viewport]').content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"}</script></head><body>
 <style>
 #edit{max-width:1900px;margin:auto;padding:8px 10px 28px}
 #edit header{display:flex;gap:8px;align-items:center;margin-bottom:10px}
@@ -155,7 +158,8 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
   <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
   <p id="mHint">휴대폰을 옆으로 눕혀서 보세요</p>
-  <div id="mbar"><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div></div>
+  <div id="mbar"><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div>
+  <div id="mTip" role="dialog" aria-label="전체 화면으로 보기" hidden><p style="margin:0">아이폰은 웹사이트가 직접 전체 화면을 켤 수 없어요.<br>Safari의 <b>공유 버튼(⬆)</b> → <b>홈 화면에 추가</b>를 누른 뒤,<br>홈 화면의 <b>스케치북</b> 아이콘으로 열면<br>주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p><button class="r" id="mTipOk">알겠어요</button></div></div>
 </main>
 <div id="drop" hidden><span>여기에 사진을 놓으세요</span></div>
 <div id="toast" role="status" hidden></div>
@@ -654,11 +658,21 @@ async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw'
  mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=ly(e)-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);const r=mvc.getBoundingClientRect(),f=rot()?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height;flip(f<.5?1:-1)};
  // 안드로이드: 전체 화면 + 가로 고정 (아이폰은 지원하지 않아 위의 회전 방식으로 보여줌)
  const land=window.land=()=>{const d=document.documentElement;if(!d.requestFullscreen||!matchMedia('(pointer:coarse)').matches)return;try{d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).then(()=>setTimeout(fit,300)).catch(()=>0)}catch(x){}};
- if(!document.documentElement.requestFullscreen)$('mFull').hidden=true;
+ sound=false; // 보기 화면에서는 넘기는 소리를 내지 않음
+ const standalone=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
+ if(standalone)$('mFull').hidden=true;
+ // 두 번 탭·손가락 벌리기로 화면이 확대되지 않게
+ for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+ let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&e.cancelable)e.preventDefault();lastT=n},{passive:false});
+ document.addEventListener('dblclick',e=>e.preventDefault());
+ $('mTipOk').onclick=()=>{$('mTip').hidden=true};
  $('mPrev').onclick=()=>flip(-1);$('mNext').onclick=()=>flip(1);
  const stopAuto=()=>{clearInterval(vAuto);vAuto=0;$('mAuto').textContent='▶'};
- $('mAuto').onclick=()=>{if(vAuto)return stopAuto();swish();$('mAuto').textContent='❚❚';vAuto=setInterval(()=>{if(cur>=pages.length-1)return stopAuto();flip(1)},5000)};
- $('mFull').onclick=()=>{if(document.fullscreenElement)return document.exitFullscreen?.().catch(()=>0);const d=document.documentElement;try{d.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>0)}catch(e){}};
+ $('mAuto').onclick=()=>{if(vAuto)return stopAuto();$('mAuto').textContent='❚❚';vAuto=setInterval(()=>{if(cur>=pages.length-1)return stopAuto();flip(1)},5000)};
+ $('mFull').onclick=()=>{const d=document.documentElement;
+  if(document.fullscreenElement||document.webkitFullscreenElement)return(document.exitFullscreen||document.webkitExitFullscreen).call(document);
+  const rq=d.requestFullscreen||d.webkitRequestFullscreen;if(!rq){$('mTip').hidden=false;return}
+  try{Promise.resolve(rq.call(d)).then(()=>{screen.orientation?.lock?.('landscape')?.catch?.(()=>0);setTimeout(fit,300)}).catch(()=>{$('mTip').hidden=false})}catch(e){$('mTip').hidden=false}};
  addEventListener('keydown',e=>{if($('mbook').hidden)return;const d={ArrowUp:1,ArrowRight:1,' ':1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();flip(d)}});
 }
 
