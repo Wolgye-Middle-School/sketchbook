@@ -38,7 +38,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #mbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px;border-radius:16px;background:#241a11b3;transition:opacity .4s}
 html.viewing,html.viewing *{touch-action:manipulation;-webkit-touch-callout:none}html.viewing #mv{touch-action:none}
 #mTip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,86%);padding:18px 20px;border-radius:16px;background:#fffdf8;color:#2b211a;font-size:17px;line-height:1.55;text-align:center;box-shadow:0 10px 40px #0008}#mTip[hidden]{display:none}#mTip b{color:#b3201f}#mTip button{margin-top:12px;min-height:44px;padding:0 22px;font-size:17px}
-#mbar.off{opacity:0;pointer-events:none}#mHint.off{opacity:0}
+#mbar.off{opacity:0;pointer-events:none}#mbar[hidden]{display:none}#mHint.off{opacity:0}
 #mbar button{font-size:22px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0}#mvc{min-width:70px;text-align:center}
 </style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash)){document.documentElement.classList.add("viewing");document.querySelector('meta[name=viewport]').content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";if(/^#v-[0-9a-f]{20}$/.test(location.hash)){const l=document.createElement("link");l.rel="manifest";l.href="/api/manifest?h="+location.hash.slice(1);document.head.appendChild(l)}}</script><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
 <style>
@@ -160,7 +160,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
   <p id="mInstHelp" hidden style="background:#fffdf8;color:#2b211a;border-radius:12px;padding:12px 14px;line-height:1.6;text-align:left">1. Safari의 <b style="color:#b3201f">공유 버튼(⬆)</b>을 눌러요.<br>2. <b style="color:#b3201f">홈 화면에 추가</b>를 눌러요.<br>3. 홈 화면의 <b>스케치북</b> 아이콘으로 열면 주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
   <p id="mHint">휴대폰을 옆으로 눕혀서 보세요</p>
-  <div id="mbar"><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div>
+  <div id="mbar" hidden><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div>
   <div id="mTip" role="dialog" aria-label="전체 화면으로 보기" hidden><p style="margin:0">아이폰은 웹사이트가 직접 전체 화면을 켤 수 없어요.<br>Safari의 <b>공유 버튼(⬆)</b> → <b>홈 화면에 추가</b>를 누른 뒤,<br>홈 화면의 <b>스케치북</b> 아이콘으로 열면<br>주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p><button class="r" id="mTipOk">알겠어요</button></div></div>
 </main>
 <div id="drop" hidden><span>여기에 사진을 놓으세요</span></div>
