@@ -33,7 +33,7 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #mv{width:min(100vw,calc((100dvh - 70px)*1.7768));touch-action:none;-webkit-tap-highlight-color:transparent}
 #mHint{margin:0;font-size:14px;opacity:.75}@media(orientation:landscape){#mHint{display:none}}
 #mbar{display:flex;gap:8px;align-items:center}#mbar button{font-size:24px}#mvc{min-width:70px;text-align:center}
-</style><script>if(/^#s-[0-9a-f]+$/.test(location.hash))document.documentElement.classList.add("viewing")</script></head><body>
+</style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash))document.documentElement.classList.add("viewing")</script></head><body>
 <style>
 #edit{max-width:1900px;margin:auto;padding:8px 10px 28px}
 #edit header{display:flex;gap:8px;align-items:center;margin-bottom:10px}
@@ -158,7 +158,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
 <input type="file" id="fMany" accept="image/*" multiple hidden><input type="file" id="fOne" accept="image/*" hidden><input type="file" id="fLoad" accept=".json,application/json" hidden>
 <script>
 {
-const VIEW=/^#s-[0-9a-f]+$/.test(location.hash),$=i=>document.getElementById(i),W=1672,H=941,HY=112,BOT=889,CX=836,CY=470;
+const VIEW=/^#[sv]-[0-9a-f]+$/.test(location.hash),$=i=>document.getElementById(i),W=1672,H=941,HY=112,BOT=889,CX=836,CY=470;
 const uid=()=>Math.random().toString(36).slice(2,10),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const COL=['#2a2119','#c8202b','#1f3f94','#17694a','#d98a00','#d2568c'],TAPE=['#f5d04ecc','#86b6e8cc','#f295a5cc','#93cc8ccc','#b99be0cc','#f2a057cc','#62c4bccc','#bf9a6ccc'];
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3200)};
@@ -563,11 +563,20 @@ const loadJs=src=>new Promise((ok,no)=>{const e=document.createElement('script')
 let ASSETS;const assetsNS=()=>ASSETS??=(window.claude?.use?window.claude.use('assets').catch(()=>null):Promise.resolve(null));
 const getShares=async()=>{try{return JSON.parse(localStorage.getItem('sb-shares')||'[]')}catch(e){return[]}};
 const putShares=s=>{try{localStorage.setItem('sb-shares',JSON.stringify(s))}catch(e){}};
-const shareUrl=id=>SHARE_BASE+'#s-'+hex(id);
+const shareUrl=x=>x.kind==='v'?location.origin+location.pathname+'#v-'+x.id:SHARE_BASE+'#s-'+hex(x.id);
+/* 저장 위치: claude.ai 안에서는 아티팩트 저장소, 일반 웹사이트(Vercel)에서는 /api/share (잠근 데이터만 보관) */
+const backend=async()=>{const A=await assetsNS();
+ if(A)return{kind:'c',put:async o=>({id:(await A.upload(new Blob([JSON.stringify(o)],{type:'application/json'}),{type:'application/json'})).id}),rollback:async ids=>{for(const a of ids)await A.delete(a).catch(()=>0)}};
+ if(window.claude?.use)return null;
+ const r=await fetch('/api/share?op=new',{method:'POST'}).catch(()=>null);if(!r||!r.ok)throw{code:r&&r.status===500?'nostore':'noapi'};
+ const{id,key}=await r.json();let n=0;
+ return{kind:'v',sid:id,key,put:async o=>{const f=o.salt?'m.json':`c${n++}.json`,q=await fetch(`/api/share?op=put&id=${id}&key=${key}&f=${f}`,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(o)});
+   if(!q.ok)throw{code:q.status===413?'too_large':q.status===429?'rate_limited':'store_unavailable'};return{id:f}},
+  rollback:async()=>{await fetch(`/api/share?op=del&id=${id}&key=${key}`,{method:'POST'}).catch(()=>0)}}};
 async function shrinkBlob(b){const bm=await createImageBitmap(b),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
 async function makeShare(pw,title,prog){
- const A=await assetsNS();if(!A)throw{code:'noassets'};
- const up=async(obj)=>{for(let t=0;;t++){try{return await A.upload(new Blob([JSON.stringify(obj)],{type:'application/json'}),{type:'application/json'})}catch(e){if(t<1&&(e?.code==='store_unavailable'||e?.code==='rate_limited')){await new Promise(r=>setTimeout(r,2500));continue}throw e}}};
+ const B=await backend();if(!B)throw{code:'noassets'};
+ const up=async(obj)=>{for(let t=0;;t++){try{return await B.put(obj)}catch(e){if(t<1&&(e?.code==='store_unavailable'||e?.code==='rate_limited')){await new Promise(r=>setTimeout(r,2500));continue}throw e}}};
  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await kdf(pw,salt,ITER),done=[];
  try{
   const ids=[...new Set(pages.flatMap(p=>p.items.filter(i=>i.t==='p'&&i.img).map(i=>i.img)))],chunks=[];let part=[],size=0,n=0;
@@ -577,8 +586,8 @@ async function makeShare(pw,title,prog){
   await push_();
   const body=new TextEncoder().encode(JSON.stringify({title,at:Date.now(),pages,chunks}));
   const r=await up({v:1,salt:b64(salt),iter:ITER,...await seal(key,body)});done.push(r.id);prog(1,'완료');
-  const s=await getShares();s.unshift({id:r.id,title,at:Date.now(),assets:done});putShares(s);return r.id;
- }catch(e){for(const a of done)A.delete(a).catch(()=>0);throw e}
+  const x={kind:B.kind,id:B.kind==='v'?B.sid:r.id,key:B.key,title,at:Date.now(),assets:done},s=await getShares();s.unshift(x);putShares(s);return x;
+ }catch(e){B.rollback(done).catch(()=>0);throw e}
 }
 /* 크리스마스 QR: 이어진 초록 모듈, 둥근 눈, 가운데 트리 (오류 복구 H) */
 function drawQR(c,url,title){
@@ -602,27 +611,27 @@ function drawQR(c,url,title){
 }
 async function qrOpen(){$('qrd').hidden=false;$('qrForm').hidden=false;$('qrOut').hidden=true;$('qProg').hidden=true;$('qPw').value=$('qPw2').value='';await listShares();$('qPw').focus()}
 async function listShares(){const s=await getShares(),L=$('qList');L.replaceChildren();if(!s.length){const li=document.createElement('li');li.textContent='아직 없어요';L.append(li);return}
- for(const x of s){const li=document.createElement('li'),b=document.createElement('b');b.textContent=`${x.title} · ${new Date(x.at).toLocaleDateString('ko-KR')}`;const sh=document.createElement('button');sh.textContent='QR 보기';sh.onclick=()=>showQR(x.id,x.title);const del=document.createElement('button');del.textContent='삭제';
-  del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='정말 삭제';return}del.disabled=true;const A=await assetsNS();if(!A)return toast('claude.ai에서 열어야 지울 수 있어요');for(const a of x.assets)await A.delete(a).catch(()=>0);putShares((await getShares()).filter(y=>y.id!==x.id));toast('공유를 지웠어요. 이제 이 QR로는 열 수 없어요.');listShares()};
+ for(const x of s){const li=document.createElement('li'),b=document.createElement('b');b.textContent=`${x.title} · ${new Date(x.at).toLocaleDateString('ko-KR')}`;const sh=document.createElement('button');sh.textContent='QR 보기';sh.onclick=()=>showQR(x);const del=document.createElement('button');del.textContent='삭제';
+  del.onclick=async()=>{if(del.dataset.ok!=='1'){del.dataset.ok='1';del.textContent='정말 삭제';return}del.disabled=true;if(x.kind==='v'){const r=await fetch(`/api/share?op=del&id=${x.id}&key=${x.key}`,{method:'POST'}).catch(()=>null);if(!r||!r.ok){del.disabled=false;return toast('지우지 못했어요. 인터넷 연결을 확인해 주세요.')}}else{const A=await assetsNS();if(!A){del.disabled=false;return toast('claude.ai에서 열어야 지울 수 있어요')}for(const a of x.assets)await A.delete(a).catch(()=>0)}putShares((await getShares()).filter(y=>y.id!==x.id));toast('공유를 지웠어요. 이제 이 QR로는 열 수 없어요.');listShares()};
   li.append(b,sh,del);L.append(li)}}
-async function showQR(id,title){if(!window.qrcode)await loadJs('qrcode.js');const u=shareUrl(id);drawQR($('qrC'),u,title);$('qLink').value=u;$('qrForm').hidden=true;$('qrOut').hidden=false;$('qrOut').dataset.title=title}
+async function showQR(x){const title=x.title;if(!window.qrcode)await loadJs('qrcode.js');const u=shareUrl(x);drawQR($('qrC'),u,title);$('qLink').value=u;$('qrForm').hidden=true;$('qrOut').hidden=false;$('qrOut').dataset.title=title}
 $('goQR').onclick=()=>qrOpen();$('qrX').onclick=()=>$('qrd').hidden=true;$('qNew').onclick=()=>qrOpen();
 $('qrd').onclick=e=>{if(e.target===$('qrd'))$('qrd').hidden=true};
 $('qGo').onclick=async()=>{const pw=$('qPw').value,t=$('qTitle').value.trim()||'느티나무반 스케치북';
  if(pw.length<6)return toast('비밀번호는 6자 이상으로 해 주세요');if(pw!==$('qPw2').value)return toast('비밀번호 확인이 달라요');
- $('qGo').disabled=true;$('qProg').hidden=false;try{if(!window.qrcode)await loadJs('qrcode.js');const id=await makeShare(pw,t,(f,msg)=>{$('qBar').style.width=Math.round(f*100)+'%';$('qMsg').textContent=msg});await showQR(id,t);listShares()}
- catch(e){toast(e?.code==='noassets'?'QR 공유는 claude.ai에서 이 스케치북 주인만 만들 수 있어요':e?.code==='quota_or_state'?'저장 공간이 꽉 찼어요. 예전 공유를 지우고 다시 해 주세요.':'공유를 만들지 못했어요. 다시 해 주세요.')}
+ $('qGo').disabled=true;$('qProg').hidden=false;try{if(!window.qrcode)await loadJs('qrcode.js');const x=await makeShare(pw,t,(f,msg)=>{$('qBar').style.width=Math.round(f*100)+'%';$('qMsg').textContent=msg});await showQR(x);listShares()}
+ catch(e){toast(e?.code==='nostore'?'공유 저장소가 아직 연결되지 않았어요. 사이트 관리자에게 알려 주세요.':e?.code==='noapi'?'공유 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.':e?.code==='noassets'?'QR 공유는 claude.ai에서 이 스케치북 주인만 만들 수 있어요':e?.code==='quota_or_state'?'저장 공간이 꽉 찼어요. 예전 공유를 지우고 다시 해 주세요.':'공유를 만들지 못했어요. 다시 해 주세요.')}
  finally{$('qGo').disabled=false;$('qProg').hidden=true}};
 $('qSave').onclick=()=>$('qrC').toBlob(b=>saveFile('sketchbook-qr.png',b).catch(e=>toast(e?.code==='declined'?'저장을 취소했어요':'QR 이미지를 저장하지 못했어요')),'image/png');
 $('qCopy').onclick=()=>{const v=$('qLink').value;navigator.clipboard?.writeText(v).then(()=>toast('주소를 복사했어요'),()=>{$('qLink').select();toast('주소를 길게 눌러 복사해 주세요')})};
 
 /* 보기 전용 화면 (QR로 연 사람) */
-let VKEY=null;const VCH=new Map(),VIDX=new Map();
-async function viewImg(id){const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch('/_blob/'+c.a)).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
+let VKEY=null,VK='s',VID='';const VCH=new Map(),VIDX=new Map(),refUrl=f=>VK==='v'?`/api/share?op=get&id=${VID}&f=${f}`:'/_blob/'+f;
+async function viewImg(id){const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch(refUrl(c.a))).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
 async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw').focus();
- const id=unhex(location.hash.slice(3));let man=null;
+ VK=location.hash[1];const id=VK==='s'?unhex(location.hash.slice(3)):location.hash.slice(3);VID=id;let man=null;
  $('mlog').onsubmit=async e=>{e.preventDefault();$('mErr').textContent='';$('mGo').disabled=true;$('mGo').textContent='여는 중…';
-  try{if(!man){const r=await fetch('/_blob/'+id);if(!r.ok)throw{t:'gone'};man=await r.json()}
+  try{if(!man){const r=await fetch(VK==='s'?'/_blob/'+id:refUrl('m.json'));if(!r.ok)throw{t:'gone'};man=await r.json()}
    VKEY=await kdf($('mPw').value,unb64(man.salt),man.iter||ITER);let d;try{d=JSON.parse(new TextDecoder().decode(await open_(VKEY,man)))}catch(x){throw{t:'pw'}}
    pages=d.pages;for(const c of d.chunks)for(const i of c.ids)VIDX.set(i,c);cur=0;document.title=d.title||document.title;
    $('mlog').hidden=true;$('mbook').hidden=false;refresh();ready(pages[1])}

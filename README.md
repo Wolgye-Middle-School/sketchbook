@@ -19,7 +19,15 @@
 - `toeic.html` — 토익 Part 5 유형별 연습 문장 카드 100개 (직접 지은 문장, 목록은 파일 안 `G` 배열)
 - `toeic-daily.json` — 매일 더해지는 토익 문장 10개씩. 뒤에만 덧붙이고 `python3 tools/check_toeic.py`로 검사. `toeic.html?today`로 열면 최신 묶음이 나옴
 - `bg.jpg`, `rings.png` — 스케치북 배경과 스프링 그림 (`oda.html`도 `rings.png`를 함께 사용)
+- `api/share.js` — 잠긴 공유 데이터를 Vercel Blob에 저장·조회·삭제하는 함수
+- `qrcode.js` — [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT)
 - `mp4-muxer.js` — [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 (MIT)
 
 ## 참고
 백업 파일 내려받기와 영상 내려받기는 claude.ai 아티팩트의 `downloads` 기능을 사용하므로, 다른 곳에 올리면 그 버튼은 나타나지 않습니다.
+
+## QR 공유 (비밀번호 잠금)
+- 각자의 스케치북은 그 사람 브라우저(IndexedDB)에만 저장돼서, 같은 사이트에 들어와도 서로 보이지 않습니다.
+- **QR로 공유하기**를 누르면 스케치북 전체를 브라우저 안에서 비밀번호로 잠근 뒤(PBKDF2 + AES-GCM) 올립니다. 서버에는 잠긴 데이터만 저장되고, 비밀번호와 원본 사진은 서버로 가지 않습니다.
+- QR을 찍으면 휴대폰용 보기 화면이 열리고, 비밀번호를 넣어야 볼 수 있습니다.
+- Vercel에서 쓰려면 프로젝트에 **Vercel Blob** 저장소를 연결해야 합니다 (Storage → Create → Blob → 이 프로젝트에 Connect). 연결하면 `BLOB_READ_WRITE_TOKEN`이 자동으로 들어가고, `api/share.js`가 이를 사용합니다.
