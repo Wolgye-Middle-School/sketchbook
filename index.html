@@ -29,10 +29,14 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #mview{position:fixed;inset:0;background:#241a11;color:#fff;display:grid;place-items:center;overflow:hidden}
 #mlog{display:grid;gap:12px;width:min(360px,88vw);text-align:center}#mlog h1{margin:0;font-weight:400;font-size:28px;color:var(--y)}#mlog p{margin:0}
 #mlog input{min-height:52px;border:0;border-radius:12px;padding:0 14px;font-size:18px;text-align:center;background:var(--pa)}#mlog button{min-height:52px;font-size:19px}#mErr{color:#ffb4b4;min-height:1.5em}
-#mbook{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
-#mv{width:min(100vw,calc((100dvh - 70px)*1.7768));touch-action:none;-webkit-tap-highlight-color:transparent}
-#mHint{margin:0;font-size:14px;opacity:.75}@media(orientation:landscape){#mHint{display:none}}
-#mbar{display:flex;gap:8px;align-items:center}#mbar button{font-size:24px}#mvc{min-width:70px;text-align:center}
+#mbook{position:fixed;left:50%;top:50%;width:100vw;height:100vh;height:100dvh;transform:translate(-50%,-50%);display:grid;place-items:center;overflow:hidden}
+#mbook[hidden]{display:none}
+#mbook.rot{width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+#mv{display:block;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#mHint{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:99px;background:#241a11cc;font-size:15px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+#mbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px;border-radius:16px;background:#241a11b3;transition:opacity .4s}
+#mbar.off{opacity:0;pointer-events:none}#mHint.off{opacity:0}
+#mbar button{font-size:22px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0}#mvc{min-width:70px;text-align:center}
 </style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash))document.documentElement.classList.add("viewing")</script></head><body>
 <style>
 #edit{max-width:1900px;margin:auto;padding:8px 10px 28px}
@@ -150,7 +154,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
  <form id="mlog"><h1 id="mTitle">느티나무반 스케치북</h1><p>비밀번호를 넣으면 스케치북이 열려요.</p>
   <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
-  <p id="mHint">가로로 돌리면 더 크게 볼 수 있어요</p>
+  <p id="mHint">휴대폰을 옆으로 눕혀서 보세요</p>
   <div id="mbar"><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div></div>
 </main>
 <div id="drop" hidden><span>여기에 사진을 놓으세요</span></div>
@@ -509,7 +513,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 /* 전체화면 막대는 가만히 있으면 숨고, 마우스를 움직이면 다시 나온다 */
 let idleT;const wake=()=>{$('play').classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(inPlay()&&!$('bar').matches(':hover,:focus-within'))$('play').classList.add('idle')},2500)};
 for(const ev of['pointermove','pointerdown','keydown'])$('play').addEventListener(ev,wake);
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!anim)draw();placeInl()},120)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!anim&&pages.length)draw();placeInl()},120)});
 
 addEventListener('keydown',e=>{
  const typing=/^(TEXTAREA|INPUT)$/.test(e.target.tagName)&&e.target.type!=='range',mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
@@ -630,20 +634,31 @@ let VKEY=null,VK='s',VID='';const VCH=new Map(),VIDX=new Map(),refUrl=f=>VK==='v
 async function viewImg(id){const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch(refUrl(c.a))).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
 async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw').focus();
  VK=location.hash[1];const id=VK==='s'?unhex(location.hash.slice(3)):location.hash.slice(3);VID=id;let man=null;
- $('mlog').onsubmit=async e=>{e.preventDefault();$('mErr').textContent='';$('mGo').disabled=true;$('mGo').textContent='여는 중…';
+ $('mlog').onsubmit=async e=>{e.preventDefault();land();$('mErr').textContent='';$('mGo').disabled=true;$('mGo').textContent='여는 중…';
   try{if(!man){const r=await fetch(VK==='s'?'/_blob/'+id:refUrl('m.json'));if(!r.ok)throw{t:'gone'};man=await r.json()}
    VKEY=await kdf($('mPw').value,unb64(man.salt),man.iter||ITER);let d;try{d=JSON.parse(new TextDecoder().decode(await open_(VKEY,man)))}catch(x){throw{t:'pw'}}
    pages=d.pages;for(const c of d.chunks)for(const i of c.ids)VIDX.set(i,c);cur=0;document.title=d.title||document.title;
-   $('mlog').hidden=true;$('mbook').hidden=false;refresh();ready(pages[1])}
+   $('mlog').hidden=true;$('mbook').hidden=false;fit();refresh();ready(pages[1]);wake();setTimeout(()=>$('mHint').classList.add('off'),5000)}
   catch(x){$('mErr').textContent=x?.t==='pw'?'비밀번호가 틀렸어요':x?.t==='gone'?'공유가 지워졌거나 주소가 잘못됐어요':'열지 못했어요. 인터넷 연결을 확인해 주세요.'}
   finally{$('mGo').disabled=false;$('mGo').textContent='열기'}};
- const mvc=$('mv');let sy=0,st0=0,vAuto=0;
- mvc.onpointerdown=e=>{sy=e.clientY;st0=Date.now()};
- mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=e.clientY-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);const r=mvc.getBoundingClientRect();flip(e.clientY-r.top<r.height/2?1:-1)};
+ const mvc=$('mv'),mb=$('mbook');let sy=0,st0=0,vAuto=0,hb;
+ // 세로로 든 휴대폰에서는 스케치북을 90° 돌려 화면을 꽉 채운다 (휴대폰을 옆으로 눕히면 바로 보임)
+ const rot=()=>mb.classList.contains('rot');
+ window.fit=()=>{const p=innerHeight>innerWidth*1.1;mb.classList.toggle('rot',p);const fw=p?innerHeight:innerWidth,fh=p?innerWidth:innerHeight;
+  mvc.style.width=Math.floor(Math.min(fw,fh*W/H))+'px';if(!anim&&!mb.hidden)draw()};
+ addEventListener('resize',()=>setTimeout(fit,60));addEventListener('orientationchange',()=>setTimeout(fit,250));
+ const ly=e=>rot()?-e.clientX:e.clientY; // 책 기준 세로 좌표 (돌린 상태면 화면 x가 책의 위아래)
+ const wake=window.wake=()=>{$('mbar').classList.remove('off');clearTimeout(hb);hb=setTimeout(()=>{if(!vAuto)$('mbar').classList.add('off')},3500)};
+ mb.addEventListener('pointerdown',wake);
+ mvc.onpointerdown=e=>{sy=ly(e);st0=Date.now()};
+ mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=ly(e)-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);const r=mvc.getBoundingClientRect(),f=rot()?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height;flip(f<.5?1:-1)};
+ // 안드로이드: 전체 화면 + 가로 고정 (아이폰은 지원하지 않아 위의 회전 방식으로 보여줌)
+ const land=window.land=()=>{const d=document.documentElement;if(!d.requestFullscreen||!matchMedia('(pointer:coarse)').matches)return;try{d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).then(()=>setTimeout(fit,300)).catch(()=>0)}catch(x){}};
+ if(!document.documentElement.requestFullscreen)$('mFull').hidden=true;
  $('mPrev').onclick=()=>flip(-1);$('mNext').onclick=()=>flip(1);
  const stopAuto=()=>{clearInterval(vAuto);vAuto=0;$('mAuto').textContent='▶'};
  $('mAuto').onclick=()=>{if(vAuto)return stopAuto();swish();$('mAuto').textContent='❚❚';vAuto=setInterval(()=>{if(cur>=pages.length-1)return stopAuto();flip(1)},5000)};
- $('mFull').onclick=()=>{try{document.documentElement.requestFullscreen?.()?.catch(()=>0)}catch(e){}};
+ $('mFull').onclick=()=>{if(document.fullscreenElement)return document.exitFullscreen?.().catch(()=>0);const d=document.documentElement;try{d.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>0)}catch(e){}};
  addEventListener('keydown',e=>{if($('mbook').hidden)return;const d={ArrowUp:1,ArrowRight:1,' ':1,ArrowDown:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();flip(d)}});
 }
 
