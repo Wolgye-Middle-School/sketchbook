@@ -64,7 +64,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
  <section id="panel" aria-label="선택한 항목">
   <div class="adds" id="adds"><button class="r" id="addP">사진 넣기</button><button class="r" id="addT">글 넣기</button><button id="tidy" class="wide">자동 정렬</button></div>
   <ul id="none" class="keys"><li><kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기</li><li><kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 하기</li></ul>
-  <div id="pp" hidden><button id="swap">사진 바꾸기</button><label>확대 <input type="range" id="zoom" min="1" max="5" step=".01"></label><p class="hint">사진을 두 번 누르면 사진 안의 내용을 끌어서 옮길 수 있어요. 마우스 휠로도 확대돼요.</p></div>
+  <div id="pp" hidden><button id="swap">사진 바꾸기</button><label>확대 <input type="range" id="zoom" min="1" max="5" step=".01"></label><p class="hint">사진을 길게 누른 채 움직이면 보이는 부분을 옮길 수 있어요. 마우스 휠로 확대돼요.</p></div>
   <p id="mp" hidden></p>
   <div id="tp" hidden>
    <textarea id="txt" rows="3" aria-label="글 내용"></textarea>
@@ -283,7 +283,7 @@ S.onkeydown=e=>{const n=e.target.closest('.th');if(n&&e.target===n&&(e.key==='En
 const at=(e,c)=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,u:W/r.width}};
 const local=(i,p)=>{const a=-i.rot*Math.PI/180,x=p.x-i.x,y=p.y-i.y;return{x:x*Math.cos(a)-y*Math.sin(a),y:x*Math.sin(a)+y*Math.cos(a)}};
 const inBox=(i,p,m)=>{const l=local(i,p),b=box(i);return Math.abs(l.x)<b.w/2+m&&Math.abs(l.y)<b.h/2+m};
-let drag=null,tapped=null,down=null;
+let drag=null,tapped=null,down=null,lpT=0;
 const hitAt=p=>[...page().items].reverse().find(q=>inBox(q,p,q.t==='t'?6*p.u:0));
 const clampC=i=>{const z=i.z||1,h=.5/z;i.cx=clamp(i.cx??.5,h,1-h);i.cy=clamp(i.cy??.5,h,1-h)};
 function bind(c){
@@ -293,19 +293,19 @@ function bind(c){
   if(!drag){const h=hitAt(p);crop=null;down.hit=!!h;
    if(h&&multi.has(h.id)&&!e.shiftKey){const g=page().items.filter(q=>multi.has(q.id));drag={k:'g',g,o:g.map(q=>[q.x,q.y]),sx:p.x,sy:p.y}}
    else if(h&&e.shiftKey){if(sel&&sel!==h.id)multi.add(sel);sel=null;multi.has(h.id)?multi.delete(h.id):multi.add(h.id);if(multi.size===1){sel=[...multi][0];multi.clear()}}
-   else if(h){multi.clear();sel=h.id;drag={k:'m',i:h,x:p.x-h.x,y:p.y-h.y,sx:p.x,sy:p.y}}
+   else if(h){multi.clear();sel=h.id;drag={k:'m',i:h,x:p.x-h.x,y:p.y-h.y,sx:p.x,sy:p.y,px:p.x,py:p.y};if(h.t==='p'&&h.img){clearTimeout(lpT);lpT=setTimeout(()=>{const d=drag;if(!d||d.k!=='m'||d.on||d.i!==h)return;if(!(h.z>1)){push();h.z=1.6;clampC(h);save()}crop=h.id;drag={k:'c',i:h,lx:d.px,ly:d.py,lp:true};panel();draw()},400)}}
    else{if(!e.shiftKey)desel();drag={k:'r',sx:p.x,sy:p.y,x:p.x,y:p.y,add:e.shiftKey}}
    panel();draw()}
   c.setPointerCapture(e.pointerId)};
- c.onpointermove=e=>{if(!drag)return;const p=at(e,c),i=drag.i;
+ c.onpointermove=e=>{if(!drag)return;const p=at(e,c),i=drag.i;if(drag.k==='m'){drag.px=p.x;drag.py=p.y}
   if(drag.k==='r'){drag.x=p.x;drag.y=p.y;if(!drag.on&&Math.hypot(p.x-drag.sx,p.y-drag.sy)<6*p.u)return;drag.on=true;return draw()}
-  if(!drag.on){if((drag.k==='m'||drag.k==='g')&&Math.hypot(p.x-drag.sx,p.y-drag.sy)<5*p.u)return;push();drag.on=true;page().auto=false}
+  if(!drag.on){if((drag.k==='m'||drag.k==='g')&&Math.hypot(p.x-drag.sx,p.y-drag.sy)<5*p.u)return;clearTimeout(lpT);push();drag.on=true;page().auto=false}
   if(drag.k==='m'){i.x=clamp(p.x-drag.x,95,1575);i.y=clamp(p.y-drag.y,120,880)}
   else if(drag.k==='g'){const dx=p.x-drag.sx,dy=p.y-drag.sy;drag.g.forEach((q,k)=>{q.x=clamp(drag.o[k][0]+dx,95,1575);q.y=clamp(drag.o[k][1]+dy,120,880)})}
   else if(drag.k==='c'){const a=-i.rot*Math.PI/180,dx=p.x-drag.lx,dy=p.y-drag.ly,lx=dx*Math.cos(a)-dy*Math.sin(a),ly=dx*Math.sin(a)+dy*Math.cos(a),z=i.z||1;drag.lx=p.x;drag.ly=p.y;i.cx=(i.cx??.5)-lx/i.w/z;i.cy=(i.cy??.5)-ly/dim(i).h/z;clampC(i)}
   else{const dx=p.x-i.x,dy=p.y-i.y,[a,b]=RNG[i.t],v=clamp(drag.v*Math.hypot(dx,dy)/drag.d,a,b);i.t==='p'?i.w=v:i.size=v;let r=drag.rot+(Math.atan2(dy,dx)-drag.a)*180/Math.PI;r=((r+540)%360)-180;i.rot=Math.abs(r)<1.5?0:clamp(r,-45,45);panel()}
   draw()};
- c.onpointerup=()=>{const d=drag;drag=null;
+ c.onpointerup=()=>{clearTimeout(lpT);const d=drag;drag=null;if(d?.lp){crop=null;if(!d.on)draw()}
   if(d?.k==='r'){if(d.on){const x0=Math.min(d.sx,d.x),x1=Math.max(d.sx,d.x),y0=Math.min(d.sy,d.y),y1=Math.max(d.sy,d.y);
     for(const q of page().items){const b=box(q),r=Math.max(b.w,b.h)/2*Math.SQRT1_2;if(q.x+b.w/2>x0&&q.x-b.w/2<x1&&q.y+b.h/2>y0&&q.y-b.h/2<y1)multi.add(q.id)}
     if(sel){multi.add(sel);sel=null}if(multi.size===1){sel=[...multi][0];multi.clear()}panel();draw()}
@@ -313,7 +313,8 @@ function bind(c){
   if(d?.on){down=null;return changed()}
   if(d?.k==='m'){tapped=d.i;if(d.i.t==='t'&&down?.prev===d.i.id)startInline(d.i)}
   down=null};
- c.onpointercancel=()=>{if(drag?.on&&drag.k!=='r')changed();drag=null;down=null;draw()};
+ c.oncontextmenu=e=>e.preventDefault();
+ c.onpointercancel=()=>{clearTimeout(lpT);if(drag?.lp)crop=null;if(drag?.on&&drag.k!=='r')changed();drag=null;down=null;draw()};
  c.ondblclick=()=>{const i=item();if(i?.t==='t'&&editing!==i.id)startInline(i);else if(i?.t==='p'&&i.img){crop=crop===i.id?null:i.id;if(crop&&!(i.z>1)){push();i.z=1.6;clampC(i);panel();changed()}else draw()}};
  c.onclick=()=>{if(playing&&c===st)return stop();if(tapped?.t==='p'&&!tapped.img)$('fOne').click();tapped=null};
  c.addEventListener('wheel',e=>{if(anim||playing)return;const p=at(e,c),i=hitAt(p);if(!i||i.t!=='p'||!i.img)return;e.preventDefault();
