@@ -195,9 +195,9 @@ let multi=new Set(),clip=null,pasteN=0,crop=null,editing=null,pages=[],cur=0,sel
 const desel=()=>{sel=null;multi.clear();crop=null};
 const page=()=>pages[cur],item=()=>page()?.items.find(i=>i.id===sel);
 const vis=i=>{const z=i.z||1,ia=i.a||4/3,fa=i.fa||ia;return fa>=ia?{x:1/z,y:ia/fa/z}:{x:fa/ia/z,y:1/z}};
-const dim=i=>{const h=i.w/(i.fa||i.a||4/3),b=i.w*.022;return{h,b,W:i.w+2*b,H:h+2*b}};
+const dim=i=>{const h=i.w/(i.fa||i.a||4/3),b=i.deco?0:i.w*.022;return{h,b,W:i.w+2*b,H:h+2*b}};
 function layout(p){
- const ph=p.items.filter(i=>i.t==='p'),n=ph.length;if(!n)return;
+ const ph=p.items.filter(i=>i.t==='p'&&!i.deco),n=ph.length;if(!n)return;
  const tx=p.items.filter(i=>i.t==='t'&&i.y<330);
  const top=tx.length?Math.max(...tx.map(i=>i.y+i.size*i.text.split('\n').length*.5))+14:142,bot=868;
  const fit=q=>{const rw=Math.ceil(n/q),qw=1440/q,qh=(bot-top)/rw;let A=0;for(const i of ph){i.w=100;const d=dim(i),k=Math.min(qw*.9/d.W,qh*.9/d.H);A+=d.W*d.H*k*k}return A};
@@ -235,6 +235,7 @@ function drawItem(g,i){
  g.save();g.translate(i.x,i.y);g.rotate(i.rot*Math.PI/180);
  if(i.t==='t'){if(i.id===editing){g.restore();return}g.font=fontOf(i);g.fillStyle=i.color;g.textAlign='center';g.textBaseline='middle';const L=i.text.split('\n');L.forEach((l,k)=>g.fillText(l,0,(k-(L.length-1)/2)*i.size*1.05));g.restore();return}
  const d=dim(i),x=-d.W/2,y=-d.H/2,m=g.getTransform(),s=Math.hypot(m.a,m.b)||1;
+ if(i.deco){const b=i.img&&getB(i.img);if(b){g.imageSmoothingQuality='high';g.drawImage(b,x,y,d.W,d.H)}g.restore();return} // 손그림 꾸미기: 액자·테이프 없이 그대로
  g.save();g.shadowColor='#3a281466';g.shadowBlur=20*s;g.shadowOffsetY=7*s;g.shadowOffsetX=3*s;g.fillStyle='#fffefb';g.fillRect(x,y,d.W,d.H);g.restore();
  const b=i.img&&getB(i.img),px=x+d.b,py=y+d.b;
  if(b){g.imageSmoothingQuality='high';const v=vis(i),sw=b.width*Math.min(1,v.x),sh=b.height*Math.min(1,v.y),sx=clamp((i.cx??.5)*b.width-sw/2,0,b.width-sw),sy=clamp((i.cy??.5)*b.height-sh/2,0,b.height-sh);g.drawImage(b,sx,sy,sw,sh,px,py,i.w,d.h)}
@@ -242,7 +243,7 @@ function drawItem(g,i){
  g.rotate(-.05);g.fillStyle=TAPE[i.tape||0];const tw=i.w*.28,th=i.w*.075;g.fillRect(-tw/2,y-th*.5,tw,th);
  g.restore();
 }
-const tapes=p=>{const used=new Set();for(const i of p.items)if(i.t==='p'){let c=i.tape|0;for(let k=0;k<TAPE.length&&used.has(c);k++)c=(c+1)%TAPE.length;i.tape=c;used.add(c)}};
+const tapes=p=>{const used=new Set();for(const i of p.items)if(i.t==='p'&&!i.deco){let c=i.tape|0;for(let k=0;k<TAPE.length&&used.has(c);k++)c=(c+1)%TAPE.length;i.tape=c;used.add(c)}};
 const content=(g,p)=>{if(!p)return;tapes(p);g.save();paper(g,HY);g.clip();p.items.forEach(i=>drawItem(g,i));g.restore()};
 const scaled=(c,w)=>{w=Math.round(w);const h=Math.round(w*H/W);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(w/W,0,0,w/W,0,0);return g};
 const full=(g,p)=>{g.drawImage(bg,0,0,W,H);content(g,p)};
@@ -356,7 +357,7 @@ function bind(c){
   if(!drag){const h=hitAt(p);crop=null;down.hit=!!h;
    if(h&&multi.has(h.id)&&!e.shiftKey){const g=page().items.filter(q=>multi.has(q.id));drag={k:'g',g,o:g.map(q=>[q.x,q.y]),sx:p.x,sy:p.y}}
    else if(h&&e.shiftKey){if(sel&&sel!==h.id)multi.add(sel);sel=null;multi.has(h.id)?multi.delete(h.id):multi.add(h.id);if(multi.size===1){sel=[...multi][0];multi.clear()}}
-   else if(h){multi.clear();sel=h.id;drag={k:'m',i:h,x:p.x-h.x,y:p.y-h.y,sx:p.x,sy:p.y,px:p.x,py:p.y};if(h.t==='p'&&h.img){clearTimeout(lpT);lpT=setTimeout(()=>{const d=drag;if(!d||d.k!=='m'||d.on||d.i!==h)return;if(!(h.z>1)){push();h.z=1.6;clampC(h);save()}crop=h.id;drag={k:'c',i:h,lx:d.px,ly:d.py,lp:true};panel();draw()},400)}}
+   else if(h){multi.clear();sel=h.id;drag={k:'m',i:h,x:p.x-h.x,y:p.y-h.y,sx:p.x,sy:p.y,px:p.x,py:p.y};if(h.t==='p'&&h.img&&!h.deco){clearTimeout(lpT);lpT=setTimeout(()=>{const d=drag;if(!d||d.k!=='m'||d.on||d.i!==h)return;if(!(h.z>1)){push();h.z=1.6;clampC(h);save()}crop=h.id;drag={k:'c',i:h,lx:d.px,ly:d.py,lp:true};panel();draw()},400)}}
    else{if(!e.shiftKey)desel();drag={k:'r',sx:p.x,sy:p.y,x:p.x,y:p.y,add:e.shiftKey}}
    panel();draw()}
   c.setPointerCapture(e.pointerId)};
@@ -379,7 +380,7 @@ function bind(c){
   down=null};
  c.oncontextmenu=e=>e.preventDefault();
  c.onpointercancel=()=>{clearTimeout(lpT);if(drag?.lp)crop=null;if(drag?.on&&drag.k!=='r')changed();drag=null;down=null;draw()};
- c.ondblclick=()=>{const i=item();if(i?.t==='t'&&editing!==i.id)startInline(i);else if(i?.t==='p'&&i.img){crop=crop===i.id?null:i.id;if(crop&&!(i.z>1)){push();i.z=1.6;clampC(i);panel();changed()}else draw()}};
+ c.ondblclick=()=>{const i=item();if(i?.t==='t'&&editing!==i.id)startInline(i);else if(i?.t==='p'&&i.img&&!i.deco){crop=crop===i.id?null:i.id;if(crop&&!(i.z>1)){push();i.z=1.6;clampC(i);panel();changed()}else draw()}};
  c.onclick=()=>{if(playing&&c===st)return stop();if(tapped?.t==='p'&&!tapped.img)$('fOne').click();tapped=null};
  c.addEventListener('wheel',e=>{if(anim||playing)return;const p=at(e,c),i=hitAt(p);if(!i||i.t!=='p'||!i.img)return;e.preventDefault();
   if(sel!==i.id){multi.clear();sel=i.id}push('zoom'+i.id);const z0=i.z||1,z1=clamp(z0*Math.exp(-e.deltaY*.0015),1,5),l=local(i,p),h=dim(i).h,fx=clamp(l.x/i.w,-.5,.5),fy=clamp(l.y/h,-.5,.5);
@@ -427,7 +428,7 @@ async function addFiles(fs){
  for(const[k,f]of fs.entries()){if(fs.length>2)toast(`사진 넣는 중 ${k+1} / ${fs.length}`);const r=await shrink(f).catch(()=>null);r?got.push(r):no++}
  $('addP').disabled=false;if(!got.length)return bad(no);push();let k=Math.max(0,pages.findIndex(p=>p.id===start)),p=pages[k],made=0;
  for(const r of got){let s=p.items.find(i=>i.t==='p'&&!i.img);
-  if(!s&&p.items.filter(i=>i.t==='p').length>=per()){p=mkPage();pages.splice(++k,0,p);made++}
+  if(!s&&p.items.filter(i=>i.t==='p'&&!i.deco).length>=per()){p=mkPage();pages.splice(++k,0,p);made++}
   if(s){s.img=r.id;s.a=r.a}else p.items.push(mkP(r.id,r.a));if(p.auto)layout(p)}
  save();refresh();thumbs();no?bad(no):toast(made?`사진 ${got.length}장을 넣고 새 페이지 ${made}개를 만들었어요`:`사진 ${got.length}장을 넣었어요`);
 }
@@ -549,8 +550,8 @@ $('load').onclick=()=>$('fLoad').click();
 const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
  const d=JSON.parse(await f.text());if(!Array.isArray(d.pages)||!d.pages.length)throw 0;const map={};
- for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:image\/jpeg;base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[1]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:'image/jpeg'}))}
- const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5)})}));
+ for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:image\/(jpeg|png);base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[2]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:'image/'+m[1]}))}
+ const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5),...(i.deco?{deco:true}:{})})}));
  push();pages=next;cur=0;splitPages();save();show('edit');toast('백업을 불러왔어요. 이전 내용은 Ctrl+Z로 살릴 수 있어요.')}catch(x){toast('스케치북 백업 파일이 아니에요')}};
 
 function splitPages(){return 0}
@@ -577,7 +578,7 @@ const backend=async()=>{const A=await assetsNS();
  return{kind:'v',sid:id,key,put:async o=>{const f=o.salt?'m.json':`c${n++}.json`,q=await fetch(`/api/share?op=put&id=${id}&key=${key}&f=${f}`,{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify(o)});
    if(!q.ok)throw{code:q.status===413?'too_large':q.status===429?'rate_limited':'store_unavailable'};return{id:f}},
   rollback:async()=>{await fetch(`/api/share?op=del&id=${id}&key=${key}`,{method:'POST'}).catch(()=>0)}}};
-async function shrinkBlob(b){const bm=await createImageBitmap(b),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+async function shrinkBlob(b){const png=b.type==='image/png',bm=await createImageBitmap(b),k=Math.min(1,1400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();return new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.82))}
 async function makeShare(pw,title,prog){
  const B=await backend();if(!B)throw{code:'noassets'};
  const up=async(obj)=>{for(let t=0;;t++){try{return await B.put(obj)}catch(e){if(t<1&&(e?.code==='store_unavailable'||e?.code==='rate_limited')){await new Promise(r=>setTimeout(r,2500));continue}throw e}}};
@@ -654,13 +655,13 @@ async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw'
  // 화면 터치 → 책 좌표 (돌린 상태에서는 화면의 위아래가 책의 가로)
  const bookPt=e=>{const r=mvc.getBoundingClientRect();return rot()?{x:(e.clientY-r.top)/r.height*W,y:(r.right-e.clientX)/r.width*H,u:W/r.height}:{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,u:W/r.width}};
  mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=ly(e)-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);
-  if(!anim){const p=bookPt(e),hit=[...(page()?.items||[])].reverse().find(q=>q.t==='p'&&q.img&&inBox(q,p,0));if(hit)return openLb(hit)}
+  if(!anim){const p=bookPt(e),hit=[...(page()?.items||[])].reverse().find(q=>q.t==='p'&&q.img&&!q.deco&&inBox(q,p,0));if(hit)return openLb(hit)}
   const r=mvc.getBoundingClientRect(),f=rot()?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height;flip(f<.5?1:-1)};
  // 사진 크게 보기: 두 번 탭·두 손가락으로 확대, 한 손가락으로 이동, 저장
  const lb=$('mlb'),li=$('mlbImg');let lbU=null,lbBlob=null,lbN=0,Z=1,X=0,Y=0;const pts=new Map();let g0=null,lastTap=0;
  const lbApply=()=>{li.style.transform=`translate(-50%,-50%) translate(${X}px,${Y}px) scale(${Z})`};
  const toL=(dx,dy)=>rot()?[dy,-dx]:[dx,dy]; // 화면 이동량 → 돌린 상자 안 이동량
- async function openLb(i){const b=await getImg(i.img);if(!b)return;lbBlob=b;lbN=pages.slice(0,cur).reduce((n,p)=>n+p.items.filter(q=>q.t==='p'&&q.img).length,0)+page().items.filter(q=>q.t==='p'&&q.img).indexOf(i)+1;
+ async function openLb(i){const b=await getImg(i.img);if(!b)return;lbBlob=b;lbN=pages.slice(0,cur).reduce((n,p)=>n+p.items.filter(q=>q.t==='p'&&q.img&&!q.deco).length,0)+page().items.filter(q=>q.t==='p'&&q.img&&!q.deco).indexOf(i)+1;
   if(lbU)URL.revokeObjectURL(lbU);lbU=URL.createObjectURL(b);li.src=lbU;Z=1;X=Y=0;lbApply();lb.hidden=false}
  const closeLb=()=>{lb.hidden=true;li.removeAttribute('src');if(lbU)URL.revokeObjectURL(lbU);lbU=null};
  $('mlbX').onclick=closeLb;addEventListener('keydown',e=>{if(e.key==='Escape'&&!lb.hidden)closeLb()});
