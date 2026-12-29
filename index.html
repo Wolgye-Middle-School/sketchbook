@@ -44,7 +44,7 @@ html.viewing,html.viewing *{touch-action:manipulation;-webkit-touch-callout:none
 #mlbTip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;color:#fff;opacity:.7;font-size:14px;white-space:nowrap;pointer-events:none}
 #mbar.off{opacity:0;pointer-events:none}#mbar[hidden]{display:none}#mHint.off{opacity:0}
 #mbar button{font-size:22px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0}#mvc{min-width:70px;text-align:center}
-</style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash)){document.documentElement.classList.add("viewing");document.querySelector('meta[name=viewport]').content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";if(/^#v-[0-9a-f]{20}$/.test(location.hash)){const l=document.createElement("link");l.rel="manifest";l.href="/api/manifest?h="+location.hash.slice(1);document.head.appendChild(l)}}</script><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
+</style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash)){document.documentElement.classList.add("viewing");document.querySelector('meta[name=viewport]').content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"}</script><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
 <style>
 #edit{max-width:1900px;margin:auto;padding:8px 10px 28px}
 #edit header{display:flex;gap:8px;align-items:center;margin-bottom:10px}
@@ -159,9 +159,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
 </div></div>
 <main id="mview" hidden>
  <form id="mlog"><h1 id="mTitle">느티나무반 스케치북</h1><p>비밀번호를 넣으면 스케치북이 열려요.</p>
-  <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p>
-  <button type="button" id="mInst" hidden style="min-height:48px;font-size:17px;background:transparent;color:#fff;border:2px solid #fff6;border-radius:12px">📲 휴대폰에 앱으로 설치하기</button>
-  <p id="mInstHelp" hidden style="background:#fffdf8;color:#2b211a;border-radius:12px;padding:12px 14px;line-height:1.6;text-align:left">1. Safari의 <b style="color:#b3201f">공유 버튼(⬆)</b>을 눌러요.<br>2. <b style="color:#b3201f">홈 화면에 추가</b>를 눌러요.<br>3. 홈 화면의 <b>스케치북</b> 아이콘으로 열면 주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p></form>
+  <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
   <p id="mHint">옆으로 눕혀서 보세요 · 사진을 누르면 크게 볼 수 있어요</p>
   <div id="mlb" role="dialog" aria-label="사진 크게 보기" hidden><img id="mlbImg" alt="사진"><div id="mlbBar"><button class="r" id="mlbSave">⬇ 사진 저장</button><button class="ic" id="mlbX" aria-label="닫기">✕</button></div><p id="mlbTip">두 번 누르거나 두 손가락으로 벌려 확대</p></div>
@@ -688,16 +686,8 @@ async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw'
  let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&e.cancelable)e.preventDefault();lastT=n},{passive:false});
  document.addEventListener('dblclick',e=>e.preventDefault());
  $('mTipOk').onclick=()=>{$('mTip').hidden=true};
- // 웹앱 설치: 안드로이드는 설치 창을 바로 띄우고, 아이폰은 홈 화면에 추가하는 방법을 보여줌
- const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);let bip=null;
- if(VK==='v'&&!standalone){
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>0);
-  if(ios)$('mInst').hidden=false;
-  addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('mInst').hidden=false});
-  addEventListener('appinstalled',()=>{$('mInst').hidden=true;bip=null});
-  $('mInst').onclick=async()=>{if(bip){bip.prompt();try{await bip.userChoice}catch(x){}bip=null;$('mInst').hidden=true;return}
-   $('mInstHelp').hidden=!$('mInstHelp').hidden};
- }
+ // 예전에 설치용으로 등록한 서비스 워커 정리
+ navigator.serviceWorker?.getRegistrations?.().then(rs=>rs.forEach(x=>x.unregister())).catch(()=>0);
  $('mPrev').onclick=()=>flip(-1);$('mNext').onclick=()=>flip(1);
  const stopAuto=()=>{clearInterval(vAuto);vAuto=0;$('mAuto').textContent='▶'};
  $('mAuto').onclick=()=>{if(vAuto)return stopAuto();$('mAuto').textContent='❚❚';vAuto=setInterval(()=>{if(cur>=pages.length-1)return stopAuto();flip(1)},5000)};
