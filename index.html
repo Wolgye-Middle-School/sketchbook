@@ -38,6 +38,10 @@ input,textarea{font:inherit;font-size:16px;color:var(--ink)}
 #mbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px;border-radius:16px;background:#241a11b3;transition:opacity .4s}
 html.viewing,html.viewing *{touch-action:manipulation;-webkit-touch-callout:none}html.viewing #mv{touch-action:none}
 #mTip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,86%);padding:18px 20px;border-radius:16px;background:#fffdf8;color:#2b211a;font-size:17px;line-height:1.55;text-align:center;box-shadow:0 10px 40px #0008}#mTip[hidden]{display:none}#mTip b{color:#b3201f}#mTip button{margin-top:12px;min-height:44px;padding:0 22px;font-size:17px}
+#mlb{position:absolute;inset:0;z-index:5;background:#120c08f2;overflow:hidden;touch-action:none}#mlb[hidden]{display:none}
+#mlbImg{position:absolute;left:50%;top:50%;max-width:94%;max-height:86%;transform-origin:center;transform:translate(-50%,-50%);user-select:none;-webkit-user-select:none;pointer-events:none;box-shadow:0 8px 30px #000a;border-radius:4px}
+#mlbBar{position:absolute;right:12px;top:12px;display:flex;gap:10px}#mlbBar button{min-width:48px;min-height:48px;border-radius:14px;font-size:17px;padding:0 14px}
+#mlbTip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;color:#fff;opacity:.7;font-size:14px;white-space:nowrap;pointer-events:none}
 #mbar.off{opacity:0;pointer-events:none}#mbar[hidden]{display:none}#mHint.off{opacity:0}
 #mbar button{font-size:22px;min-width:44px;min-height:44px;width:44px;height:44px;padding:0}#mvc{min-width:70px;text-align:center}
 </style><script>if(/^#[sv]-[0-9a-f]+$/.test(location.hash)){document.documentElement.classList.add("viewing");document.querySelector('meta[name=viewport]').content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover";if(/^#v-[0-9a-f]{20}$/.test(location.hash)){const l=document.createElement("link");l.rel="manifest";l.href="/api/manifest?h="+location.hash.slice(1);document.head.appendChild(l)}}</script><link rel="apple-touch-icon" href="apple-touch-icon.png"></head><body>
@@ -130,7 +134,7 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
  <input id="ptxt" hidden aria-label="선택한 글 내용"><button class="ic" id="pDel" hidden title="선택한 것 지우기 (Delete)" aria-label="선택한 것 지우기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
  <button class="r ic" id="auto" title="자동 넘기기 (처음부터 재생)" aria-label="자동 넘기기 재생"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  <label><input type="number" id="sec" min="1" max="60" step="0.5" value="5" inputmode="decimal" aria-label="넘기는 간격(초)">초마다</label><span id="dur"></span>
- <button class="ic" id="vid" title="영상 파일(MP4) 다운로드" aria-label="영상 파일 다운로드"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button class="ic" id="snd" aria-pressed="true" title="넘기는 소리 끄기" aria-label="넘기는 소리"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+ <button class="ic" id="vid" title="영상 파일(MP4) 다운로드" aria-label="영상 파일 다운로드"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
  <div id="cnt" hidden></div>
  <div id="prog" hidden role="status"><div><p id="progT">영상 만드는 중</p><div class="pbar"><i id="progB"></i></div><button id="progX">취소</button></div></div>
 </main>
@@ -159,7 +163,8 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
   <button type="button" id="mInst" hidden style="min-height:48px;font-size:17px;background:transparent;color:#fff;border:2px solid #fff6;border-radius:12px">📲 휴대폰에 앱으로 설치하기</button>
   <p id="mInstHelp" hidden style="background:#fffdf8;color:#2b211a;border-radius:12px;padding:12px 14px;line-height:1.6;text-align:left">1. Safari의 <b style="color:#b3201f">공유 버튼(⬆)</b>을 눌러요.<br>2. <b style="color:#b3201f">홈 화면에 추가</b>를 눌러요.<br>3. 홈 화면의 <b>스케치북</b> 아이콘으로 열면 주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
-  <p id="mHint">휴대폰을 옆으로 눕혀서 보세요</p>
+  <p id="mHint">옆으로 눕혀서 보세요 · 사진을 누르면 크게 볼 수 있어요</p>
+  <div id="mlb" role="dialog" aria-label="사진 크게 보기" hidden><img id="mlbImg" alt="사진"><div id="mlbBar"><button class="r" id="mlbSave">⬇ 사진 저장</button><button class="ic" id="mlbX" aria-label="닫기">✕</button></div><p id="mlbTip">두 번 누르거나 두 손가락으로 벌려 확대</p></div>
   <div id="mbar" hidden><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div>
   <div id="mTip" role="dialog" aria-label="전체 화면으로 보기" hidden><p style="margin:0">아이폰은 웹사이트가 직접 전체 화면을 켤 수 없어요.<br>Safari의 <b>공유 버튼(⬆)</b> → <b>홈 화면에 추가</b>를 누른 뒤,<br>홈 화면의 <b>스케치북</b> 아이콘으로 열면<br>주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p><button class="r" id="mTipOk">알겠어요</button></div></div>
 </main>
@@ -272,7 +277,7 @@ function frame(g,t){
 
 /* 화면 그리기: 편집 화면과 전체화면이 같은 함수를 쓴다 */
 const ed=$('ed'),st=$('st'),mv=$('mv'),inPlay=()=>!$('play').hidden,cv=()=>VIEW?mv:inPlay()?st:ed;
-let anim=false,playing=false,run=0,autoT=0,sound=true,ac=null;
+let anim=false,playing=false,run=0,autoT=0;
 function draw(){
  if(anim)return;const c=cv(),g=scaled(c,cssW(c));full(g,page());if(playing)return;const u=W/(c.clientWidth||W);
  for(const q of page().items)if(multi.has(q.id)){const b=box(q);g.save();g.translate(q.x,q.y);g.rotate(q.rot*Math.PI/180);g.strokeStyle='#1f3f94';g.lineWidth=3*u;g.setLineDash([8*u,5*u]);g.strokeRect(-b.w/2-4*u,-b.h/2-4*u,b.w+8*u,b.h+8*u);g.restore()}
@@ -442,9 +447,6 @@ const pg=f=>()=>{push();f();desel();save();refresh();thumbs()};
 const newPage=pg(()=>pages.splice(++cur,0,mkPage()));
 
 /* 전체화면: 넘기기 + 사진 크기 조정 + 글 넣기 */
-const swishAt=(c,when,out)=>{const n=c.sampleRate*.6,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){const u=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*u)**1.6*(.6+.4*Math.sin(u*60+Math.random()))}
- const s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=.7;f.frequency.setValueAtTime(1400,when);f.frequency.linearRampToValueAtTime(4200,when+.4);v.gain.value=.22;s.connect(f).connect(v).connect(out);s.start(when)};
-const swish=()=>{if(!sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext);ac.resume();swishAt(ac,ac.currentTime,ac.destination)}catch(e){}};
 const secs=()=>clamp(parseFloat($('sec').value)||5,1,60);
 const FLIP=1.15,mmss=t=>{t=Math.round(t);return t>=60?`${Math.floor(t/60)}분 ${t%60}초`:`${t}초`};
 const total=()=>3+pages.length*secs()+(pages.length-1)*FLIP;
@@ -452,7 +454,7 @@ const label=()=>{$('cur').textContent=`/ ${pages.length}`;for(const k of['pgo','
 async function flip(dir){
  if(anim)return;const to=cur+dir;if(to<0||to>=pages.length){if(!playing)toast(dir>0?'마지막 장이에요':'첫 장이에요');return}
  endInline();desel();panel();anim=true;const lo=pages[Math.min(cur,to)],hi=pages[Math.max(cur,to)];await ready(lo);await ready(hi);
- const C=cv(),w=cssW(C),g=scaled(C,w);sheet(texA,w,lo);sheet(texB,w,hi);sheet(blank,w,null);swish();
+ const C=cv(),w=cssW(C),g=scaled(C,w);sheet(texA,w,lo);sheet(texB,w,hi);sheet(blank,w,null);
  const t0=performance.now(),D=1150;
  await new Promise(done=>{const step=n=>{const u=clamp((n-t0)/D,0,1);if(u>=1)return done();frame(g,dir>0?u:1-u);requestAnimationFrame(step)};requestAnimationFrame(step)});
  cur=to;anim=false;refresh();ready(pages[cur+1]);
@@ -466,7 +468,7 @@ async function autoplay(){
  const took=(performance.now()-t0)/1000+3;stop();toast(`자동 넘기기 끝: 실제로 ${mmss(took)} 걸렸어요`);
 }
 const stop=()=>{run++;clearTimeout(autoT);playing=false;$('cnt').hidden=true;$('play').classList.remove('rec');requestAnimationFrame(()=>{label();anim||draw()})};
-$('auto').onclick=()=>{$('sec').value=secs();if(sound)swish();autoplay()};
+$('auto').onclick=()=>{$('sec').value=secs();autoplay()};
 const jump=n=>{n=Math.round(+n);if(!n)return label();n=clamp(n,1,pages.length);if(n-1===cur)return label();endInline();desel();cur=n-1;refresh();ready(pages[cur+1])};
 for(const k of['pgo','pgo2']){$(k).onchange=e=>{jump(e.target.value);e.target.blur()};$(k).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();jump(e.target.value);e.target.blur()}}}
 $('sec').oninput=label;$('sec').onchange=()=>{$('sec').value=secs();label()};
@@ -482,9 +484,8 @@ async function makeVideo(){
   await loadMux();
   let cfg=null;for(const[w,h,codec]of[[1920,1080,'avc1.640028'],[1920,1080,'avc1.4d0028'],[1280,720,'avc1.42001f']]){const c={codec,width:w,height:h,bitrate:w>1500?6e6:4e6,framerate:FPS};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch(e){}}
   if(!cfg)throw new Error('codec');
-  const AC={codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:1,bitrate:128000};let aud=false;
-  if(sound&&'AudioEncoder' in window&&'OfflineAudioContext' in window)try{aud=(await AudioEncoder.isConfigSupported(AC)).supported}catch(e){}
-  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height},audio:aud?{codec:'aac',sampleRate:48000,numberOfChannels:1}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  const aud=false;
+  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height},fastStart:'in-memory',firstTimestampBehavior:'offset'});
   let bad=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>bad=e});ve.configure(cfg);
   const cvs=document.createElement('canvas');cvs.width=cfg.width;cvs.height=cfg.height;const g=cvs.getContext('2d');g.setTransform(cfg.width/W,0,0,cfg.height/H,0,0);
   let t=0,key=-9;
@@ -495,10 +496,6 @@ async function makeVideo(){
    if(k<n-1){await ready(pages[k+1]);const w=cfg.width;sheet(texA,w,pages[k]);sheet(texB,w,pages[k+1]);sheet(blank,w,null);const fr=Math.round(FLIP*FPS);for(let j=1;j<=fr;j++){frame(g,j/fr);await emit(FLIP/fr)}}
   }
   await ve.flush();if(bad)throw bad;ve.close();
-  if(aud){$('progT').textContent='소리 넣는 중';const oc=new OfflineAudioContext(1,Math.ceil(total*48000),48000);for(let k=0;k<n-1;k++)swishAt(oc,(k+1)*s+k*FLIP,oc.destination);
-   const buf=(await oc.startRendering()).getChannelData(0);let ab=null;const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>ab=e});ae.configure(AC);
-   for(let i=0;i<buf.length;i+=4800){if(vidStop)throw new Error('stop');const d=buf.slice(i,i+4800),a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:d.length,numberOfChannels:1,timestamp:Math.round(i/48000*1e6),data:d});ae.encode(a);a.close();if(ae.encodeQueueSize>20)await new Promise(r=>setTimeout(r,2))}
-   await ae.flush();if(ab)throw ab;ae.close()}
   mux.finalize();$('progB').style.width='100%';$('progT').textContent='저장할 곳을 확인해 주세요';
   const blob=new Blob([mux.target.buffer],{type:'video/mp4'}),mb=(blob.size/1048576).toFixed(1);
   try{await saveFile('sketchbook.mp4',blob);toast(`영상(${mmss(total)}, ${mb}MB)을 저장했어요`)}
@@ -508,7 +505,6 @@ async function makeVideo(){
 }
 $('vid').onclick=()=>{if(!playing&&$('prog').hidden){$('sec').value=secs();makeVideo()}};
 $('progX').onclick=()=>vidStop=true;
-$('snd').onclick=()=>{sound=!sound;$('snd').innerHTML=sound?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';$('snd').title=sound?'넘기는 소리 끄기':'넘기는 소리 켜기';$('snd').setAttribute('aria-pressed',sound)};
 
 function show(v){vidStop=true;endInline();run++;clearTimeout(autoT);playing=false;$('play').classList.remove('rec');$('cnt').hidden=true;$('edit').hidden=v!=='edit';$('play').hidden=v!=='play';desel();
  refresh();if(v==='edit')thumbs();else{wake();st.focus({preventScroll:true});ready(pages[cur+1])}}
@@ -657,10 +653,34 @@ async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw'
  const wake=window.wake=()=>{$('mbar').classList.remove('off');clearTimeout(hb);hb=setTimeout(()=>{if(!vAuto)$('mbar').classList.add('off')},3500)};
  mb.addEventListener('pointerdown',wake);
  mvc.onpointerdown=e=>{sy=ly(e);st0=Date.now()};
- mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=ly(e)-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);const r=mvc.getBoundingClientRect(),f=rot()?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height;flip(f<.5?1:-1)};
+ // 화면 터치 → 책 좌표 (돌린 상태에서는 화면의 위아래가 책의 가로)
+ const bookPt=e=>{const r=mvc.getBoundingClientRect();return rot()?{x:(e.clientY-r.top)/r.height*W,y:(r.right-e.clientX)/r.width*H,u:W/r.height}:{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H,u:W/r.width}};
+ mvc.onpointerup=e=>{if(vAuto)return stopAuto();const dy=ly(e)-sy;if(Math.abs(dy)>40)return flip(dy<0?1:-1);
+  if(!anim){const p=bookPt(e),hit=[...(page()?.items||[])].reverse().find(q=>q.t==='p'&&q.img&&inBox(q,p,0));if(hit)return openLb(hit)}
+  const r=mvc.getBoundingClientRect(),f=rot()?(r.right-e.clientX)/r.width:(e.clientY-r.top)/r.height;flip(f<.5?1:-1)};
+ // 사진 크게 보기: 두 번 탭·두 손가락으로 확대, 한 손가락으로 이동, 저장
+ const lb=$('mlb'),li=$('mlbImg');let lbU=null,lbBlob=null,lbN=0,Z=1,X=0,Y=0;const pts=new Map();let g0=null,lastTap=0;
+ const lbApply=()=>{li.style.transform=`translate(-50%,-50%) translate(${X}px,${Y}px) scale(${Z})`};
+ const toL=(dx,dy)=>rot()?[dy,-dx]:[dx,dy]; // 화면 이동량 → 돌린 상자 안 이동량
+ async function openLb(i){const b=await getImg(i.img);if(!b)return;lbBlob=b;lbN=pages.slice(0,cur).reduce((n,p)=>n+p.items.filter(q=>q.t==='p'&&q.img).length,0)+page().items.filter(q=>q.t==='p'&&q.img).indexOf(i)+1;
+  if(lbU)URL.revokeObjectURL(lbU);lbU=URL.createObjectURL(b);li.src=lbU;Z=1;X=Y=0;lbApply();lb.hidden=false}
+ const closeLb=()=>{lb.hidden=true;li.removeAttribute('src');if(lbU)URL.revokeObjectURL(lbU);lbU=null};
+ $('mlbX').onclick=closeLb;addEventListener('keydown',e=>{if(e.key==='Escape'&&!lb.hidden)closeLb()});
+ $('mlbSave').onclick=async()=>{if(!lbBlob)return;const name=`sketchbook-photo-${String(lbN).padStart(3,'0')}.jpg`,f=new File([lbBlob],name,{type:'image/jpeg'});
+  try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+ lb.addEventListener('pointerdown',e=>{if(e.target.closest('#mlbBar'))return;lb.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const v=[...pts.values()];g0=v.length>=2?{d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y),z:Z}:{x:e.clientX,y:e.clientY,X,Y,t:Date.now()}});
+ lb.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const v=[...pts.values()];
+  if(v.length>=2&&g0.d){Z=Math.min(6,Math.max(1,g0.z*Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)/g0.d));if(Z===1)X=Y=0;lbApply()}
+  else if(v.length===1&&g0.x!=null&&Z>1){const[dx,dy]=toL(e.clientX-g0.x,e.clientY-g0.y);X=g0.X+dx;Y=g0.Y+dy;lbApply()}});
+ const lbUp=e=>{if(!pts.has(e.pointerId))return;const st=g0;pts.delete(e.pointerId);
+  if(pts.size===0&&st&&st.x!=null&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<10&&Date.now()-st.t<300){const n=Date.now();
+   if(n-lastTap<320){Z=Z>1?1:2.5;X=Y=0;lbApply();lastTap=0}else{lastTap=n;const z0=Z;setTimeout(()=>{if(lastTap===n&&Z===1&&z0===1&&e.target===lb)closeLb()},330)}}
+  const v=[...pts.values()];g0=v.length===1?{x:v[0].x,y:v[0].y,X,Y,t:0}:null};
+ lb.addEventListener('pointerup',lbUp);lb.addEventListener('pointercancel',lbUp);
  // 안드로이드: 전체 화면 + 가로 고정 (아이폰은 지원하지 않아 위의 회전 방식으로 보여줌)
  const land=window.land=()=>{const d=document.documentElement;if(!d.requestFullscreen||!matchMedia('(pointer:coarse)').matches)return;try{d.requestFullscreen({navigationUI:'hide'}).then(()=>screen.orientation?.lock?.('landscape')).then(()=>setTimeout(fit,300)).catch(()=>0)}catch(x){}};
- sound=false; // 보기 화면에서는 넘기는 소리를 내지 않음
  const standalone=matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches||navigator.standalone;
  if(standalone)$('mFull').hidden=true;
  // 두 번 탭·손가락 벌리기로 화면이 확대되지 않게
