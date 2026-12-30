@@ -226,6 +226,7 @@ const vidEl=(id,b)=>{if(vids.has(id))return vids.get(id);const p=new Promise(r=>
  if(vids.size>12){for(const[k,q]of vids){if(vids.size<=12)break;if(page()?.items.some(i=>i.img===k))continue;q.then(v=>{if(v){v.pause();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}});vids.delete(k)}}
  return p};
 const vidNow=new Map(); // 준비된 영상 요소 (그리기용, 동기)
+addEventListener('pointerdown',()=>{for(const v of vidNow.values())v._mutedByPolicy=false},true);
 const loadB=id=>{if(getB(id))return Promise.resolve();if(busy.has(id))return busy.get(id);
  const p=(async()=>{try{const b=await getImg(id);if(b&&isVid(b)){const v=await vidEl(id,b);if(v){vidNow.set(id,v);if(v.currentTime<.05)await seekTo(v,Math.min(.1,(v.duration||1)/2));bmp.set(id,await createImageBitmap(v))}}else if(b)bmp.set(id,await createImageBitmap(b))}catch(e){}busy.delete(id);
   while(bmp.size>24){const k=bmp.keys().next().value;bmp.get(k).close();bmp.delete(k)}})();busy.set(id,p);return p};
@@ -303,7 +304,8 @@ const changed=()=>{save();redraw();thumbSoon()};
 // 지금 보이는 페이지의 영상만 소리 없이 반복 재생하고, 그동안 화면을 계속 다시 그린다
 let vT=0;(function vtick(){requestAnimationFrame(vtick);const n=performance.now();if(n-vT<33)return;vT=n;
  const show=!document.hidden&&!expo&&!anim&&(VIEW?!$('mbook').hidden&&$('mlb').hidden:true),p=show?page():null,on=new Set(p?p.items.filter(i=>i.vid&&i.img).map(i=>i.img):[]);
- for(const[id,v]of vidNow){if(on.has(id)){if(v.paused)v.play().catch(()=>0)}else if(!v.paused)v.pause()}
+ const act=navigator.userActivation?navigator.userActivation.hasBeenActive:true;
+ for(const[id,v]of vidNow){if(on.has(id)){if(act&&v.muted&&!v._mutedByPolicy)v.muted=false;if(v.paused)v.play().catch(e=>{if(e?.name==='NotAllowedError'&&!v.muted){v.muted=true;v._mutedByPolicy=true;v.play().catch(()=>0)}})}else if(!v.paused)v.pause()}
  if(on.size&&[...on].some(id=>vidNow.has(id)))draw()})();
 
 /* 되돌리기(Ctrl+Z) / 다시 하기(Ctrl+Y) */
@@ -476,7 +478,7 @@ const FLIP=1.15,mmss=t=>{t=Math.round(t);return t>=60?`${Math.floor(t/60)}분 ${
 // 영상이 있는 페이지는 넘기는 간격과 상관없이 가장 긴 영상이 끝날 때까지 머문다
 const vdur=i=>i.dur||vidNow.get(i.img)?.duration||0;
 const holdOf=p=>Math.max(secs(),...(p?.items||[]).filter(i=>i.vid&&i.img).map(vdur).filter(isFinite));
-const restartVids=p=>{for(const i of p?.items||[])if(i.vid&&i.img){const v=vidNow.get(i.img);if(v){try{v.currentTime=0}catch(e){}v.play().catch(()=>0)}}};
+const restartVids=p=>{for(const i of p?.items||[])if(i.vid&&i.img){const v=vidNow.get(i.img);if(v){try{v.currentTime=0}catch(e){}v._mutedByPolicy=false;v.muted=false;v.play().catch(()=>{v.muted=true;v.play().catch(()=>0)})}}};
 const total=()=>3+pages.reduce((a,p)=>a+holdOf(p),0)+(pages.length-1)*FLIP;
 const label=()=>{$('cur').textContent=`/ ${pages.length}`;for(const k of['pgo','pgo2']){const n=$(k);n.max=pages.length;if(document.activeElement!==n)n.value=cur+1}if(!playing)$('dur').textContent=`총 ${mmss(total())}`};
 async function flip(dir){
@@ -512,8 +514,22 @@ async function makeVideo(){
   await loadMux();
   let cfg=null;for(const[w,h,codec]of[[1920,1080,'avc1.640028'],[1920,1080,'avc1.4d0028'],[1280,720,'avc1.42001f']]){const c={codec,width:w,height:h,bitrate:w>1500?6e6:4e6,framerate:FPS};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch(e){}}
   if(!cfg)throw new Error('codec');
-  const aud=false;
-  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  // 영상 속 소리: 페이지가 머무는 동안 화면과 똑같이(처음부터, 짧으면 반복) 섞어서 넣는다
+  const clips=[];{let at=0;for(let k=0;k<n;k++){const hs=holdOf(pages[k]);for(const i of pages[k].items)if(i.vid&&i.img)clips.push({id:i.img,at,hs});at+=hs+(k<n-1?FLIP:0)}}
+  let AC=null,aud=false; // AAC를 먼저, 안 되는 기기에서는 Opus
+  if(clips.length&&'AudioEncoder' in window&&'OfflineAudioContext' in window)for(const codec of['mp4a.40.2','opus']){const c={codec,sampleRate:48000,numberOfChannels:2,bitrate:160000};try{if((await AudioEncoder.isConfigSupported(c)).supported){AC=c;aud=true;break}}catch(e){}}
+  let mixed=null;
+  if(aud){$('progT').textContent='영상 속 소리 준비 중';const oc=new OfflineAudioContext(2,Math.ceil(total*48000)+48000,48000),dec=new Map();let any=false;
+   for(const c of clips){if(!dec.has(c.id)){let buf=null;try{const b=await getImg(c.id);buf=await oc.decodeAudioData(await b.arrayBuffer())}catch(e){}dec.set(c.id,buf)}const buf=dec.get(c.id);if(!buf)continue;
+    const src=oc.createBufferSource();src.buffer=buf;src.loop=true;src.connect(oc.destination);src.start(c.at);src.stop(c.at+c.hs);any=true}
+   if(any)mixed=await oc.startRendering();else aud=false}
+  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:cfg.width,height:cfg.height},audio:aud?{codec:AC.codec==='opus'?'opus':'aac',sampleRate:48000,numberOfChannels:2}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  if(aud){let abad=null;const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>abad=e});ae.configure(AC);
+   const L=mixed.getChannelData(0),R=mixed.getChannelData(1),N=Math.min(mixed.length,Math.ceil(total*48000)),F=1024;
+   for(let o=0;o<N;o+=F){const m=Math.min(F,N-o),d=new Float32Array(m*2);d.set(L.subarray(o,o+m),0);d.set(R.subarray(o,o+m),m);
+    const ad=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:m,numberOfChannels:2,timestamp:Math.round(o/48000*1e6),data:d});ae.encode(ad);ad.close();
+    if(ae.encodeQueueSize>20)await new Promise(r=>setTimeout(r,2))}
+   await ae.flush();ae.close();if(abad)throw abad}
   let bad=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>bad=e});ve.configure(cfg);
   const cvs=document.createElement('canvas');cvs.width=cfg.width;cvs.height=cfg.height;const g=cvs.getContext('2d');g.setTransform(cfg.width/W,0,0,cfg.height/H,0,0);
   let t=0,key=-9;
