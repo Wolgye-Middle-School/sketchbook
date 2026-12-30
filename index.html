@@ -40,6 +40,7 @@ html.viewing,html.viewing *{touch-action:manipulation;-webkit-touch-callout:none
 #mTip{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,86%);padding:18px 20px;border-radius:16px;background:#fffdf8;color:#2b211a;font-size:17px;line-height:1.55;text-align:center;box-shadow:0 10px 40px #0008}#mTip[hidden]{display:none}#mTip b{color:#b3201f}#mTip button{margin-top:12px;min-height:44px;padding:0 22px;font-size:17px}
 #mlb{position:absolute;inset:0;z-index:5;background:#120c08f2;overflow:hidden;touch-action:none}#mlb[hidden]{display:none}
 #mlbImg{position:absolute;left:50%;top:50%;max-width:94%;max-height:86%;transform-origin:center;transform:translate(-50%,-50%);user-select:none;-webkit-user-select:none;pointer-events:none;box-shadow:0 8px 30px #000a;border-radius:4px}
+#mlbVid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:94%;max-height:80%;background:#000;border-radius:4px}#mlbVid[hidden]{display:none}
 #mlbBar{position:absolute;right:12px;top:12px;display:flex;gap:10px}#mlbBar button{min-width:48px;min-height:48px;border-radius:14px;font-size:17px;padding:0 14px}
 #mlbTip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;color:#fff;opacity:.7;font-size:14px;white-space:nowrap;pointer-events:none}
 #mbar.off{opacity:0;pointer-events:none}#mbar[hidden]{display:none}#mHint.off{opacity:0}
@@ -162,13 +163,13 @@ kbd{font:inherit;background:#f1e7d3;border-radius:5px;padding:0 5px}
   <input id="mPw" type="password" autocomplete="current-password" aria-label="비밀번호" placeholder="비밀번호"><button class="r" id="mGo">열기</button><p id="mErr" role="alert"></p></form>
  <div id="mbook" hidden><canvas id="mv" aria-label="스케치북. 위쪽을 누르거나 위로 밀면 다음 장, 아래쪽을 누르거나 아래로 밀면 이전 장"></canvas>
   <p id="mHint">옆으로 눕혀서 보세요 · 사진을 누르면 크게 볼 수 있어요</p>
-  <div id="mlb" role="dialog" aria-label="사진 크게 보기" hidden><img id="mlbImg" alt="사진"><div id="mlbBar"><button class="r" id="mlbSave">⬇ 사진 저장</button><button class="ic" id="mlbX" aria-label="닫기">✕</button></div><p id="mlbTip">두 번 누르거나 두 손가락으로 벌려 확대</p></div>
+  <div id="mlb" role="dialog" aria-label="사진 크게 보기" hidden><img id="mlbImg" alt="사진"><video id="mlbVid" controls playsinline hidden></video><div id="mlbBar"><button class="r" id="mlbSave">⬇ 사진 저장</button><button class="ic" id="mlbX" aria-label="닫기">✕</button></div><p id="mlbTip">두 번 누르거나 두 손가락으로 벌려 확대</p></div>
   <div id="mbar" hidden><button class="ic" id="mPrev" aria-label="이전 장">‹</button><span id="mvc"></span><button class="ic" id="mNext" aria-label="다음 장">›</button><button class="ic r" id="mAuto" aria-label="자동 넘기기">▶</button><button class="ic" id="mFull" aria-label="전체 화면">⤢</button></div>
   <div id="mTip" role="dialog" aria-label="전체 화면으로 보기" hidden><p style="margin:0">아이폰은 웹사이트가 직접 전체 화면을 켤 수 없어요.<br>Safari의 <b>공유 버튼(⬆)</b> → <b>홈 화면에 추가</b>를 누른 뒤,<br>홈 화면의 <b>스케치북</b> 아이콘으로 열면<br>주소창 없이 꽉 찬 화면으로 볼 수 있어요.</p><button class="r" id="mTipOk">알겠어요</button></div></div>
 </main>
 <div id="drop" hidden><span>여기에 사진을 놓으세요</span></div>
 <div id="toast" role="status" hidden></div>
-<input type="file" id="fMany" accept="image/*" multiple hidden><input type="file" id="fOne" accept="image/*" hidden><input type="file" id="fLoad" accept=".json,application/json" hidden>
+<input type="file" id="fMany" accept="image/*,video/*" multiple hidden><input type="file" id="fOne" accept="image/*,video/*" hidden><input type="file" id="fLoad" accept=".json,application/json" hidden>
 <script>
 {
 const VIEW=/^#[sv]-[0-9a-f]+$/.test(location.hash),$=i=>document.getElementById(i),W=1672,H=941,HY=112,BOT=889,CX=836,CY=470;
@@ -216,8 +217,17 @@ function sample(){
 /* 이미지 캐시 */
 const bmp=new Map(),busy=new Map();
 const getB=id=>{const b=bmp.get(id);if(b){bmp.delete(id);bmp.set(id,b)}return b};
+/* 짧은 영상: 같은 저장소에 영상 파일을 두고, 화면에는 재생 중인 프레임을 그린다 */
+const VSEC=60,VMAX=80*1048576,isVid=b=>/^video\//.test(b?.type||'');
+const vids=new Map();let expo=false;
+const seekTo=(v,t)=>new Promise(r=>{if(v.readyState>=2&&Math.abs(v.currentTime-t)<.002)return r();const f=()=>{v.removeEventListener('seeked',f);r()};v.addEventListener('seeked',f);try{v.currentTime=t}catch(e){r()}setTimeout(f,2000)});
+const vidEl=(id,b)=>{if(vids.has(id))return vids.get(id);const p=new Promise(r=>{const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';
+  v.onloadeddata=()=>r(v);v.onerror=()=>r(null);setTimeout(()=>r(v.readyState>=2?v:null),20000);v.src=URL.createObjectURL(b)});vids.set(id,p);
+ if(vids.size>12){for(const[k,q]of vids){if(vids.size<=12)break;if(page()?.items.some(i=>i.img===k))continue;q.then(v=>{if(v){v.pause();URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}});vids.delete(k)}}
+ return p};
+const vidNow=new Map(); // 준비된 영상 요소 (그리기용, 동기)
 const loadB=id=>{if(getB(id))return Promise.resolve();if(busy.has(id))return busy.get(id);
- const p=(async()=>{try{const b=await getImg(id);if(b)bmp.set(id,await createImageBitmap(b))}catch(e){}busy.delete(id);
+ const p=(async()=>{try{const b=await getImg(id);if(b&&isVid(b)){const v=await vidEl(id,b);if(v){vidNow.set(id,v);if(v.currentTime<.05)await seekTo(v,Math.min(.1,(v.duration||1)/2));bmp.set(id,await createImageBitmap(v))}}else if(b)bmp.set(id,await createImageBitmap(b))}catch(e){}busy.delete(id);
   while(bmp.size>24){const k=bmp.keys().next().value;bmp.get(k).close();bmp.delete(k)}})();busy.set(id,p);return p};
 const ready=async p=>{if(!p)return;await Promise.all(p.items.map(i=>i.t==='p'?(i.img?loadB(i.img):0):document.fonts.load(`${i.font==='Gaegu'?700:400} 40px "${i.font}"`,i.text||' ').catch(()=>0)));
  let fix=false;for(const i of p.items){const b=i.t==='p'&&i.img&&getB(i.img);if(b&&Math.abs((i.a||0)-b.width/b.height)>.01){i.a=b.width/b.height;fix=true}}
@@ -238,7 +248,9 @@ function drawItem(g,i){
  if(i.deco){const b=i.img&&getB(i.img);if(b){g.imageSmoothingQuality='high';g.drawImage(b,x,y,d.W,d.H)}g.restore();return} // 손그림 꾸미기: 액자·테이프 없이 그대로
  g.save();g.shadowColor='#3a281466';g.shadowBlur=20*s;g.shadowOffsetY=7*s;g.shadowOffsetX=3*s;g.fillStyle='#fffefb';g.fillRect(x,y,d.W,d.H);g.restore();
  const b=i.img&&getB(i.img),px=x+d.b,py=y+d.b;
- if(b){g.imageSmoothingQuality='high';const v=vis(i),sw=b.width*Math.min(1,v.x),sh=b.height*Math.min(1,v.y),sx=clamp((i.cx??.5)*b.width-sw/2,0,b.width-sw),sy=clamp((i.cy??.5)*b.height-sh/2,0,b.height-sh);g.drawImage(b,sx,sy,sw,sh,px,py,i.w,d.h)}
+ if(b){g.imageSmoothingQuality='high';const v=vis(i),sw=b.width*Math.min(1,v.x),sh=b.height*Math.min(1,v.y),sx=clamp((i.cx??.5)*b.width-sw/2,0,b.width-sw),sy=clamp((i.cy??.5)*b.height-sh/2,0,b.height-sh);
+  const ve=i.vid&&vidNow.get(i.img),src=ve&&ve.readyState>=2&&ve.videoWidth===b.width?ve:b;g.drawImage(src,sx,sy,sw,sh,px,py,i.w,d.h);
+  if(i.vid&&!expo){const R=Math.max(16,i.w*.055),cx=px+i.w-R*1.5,cy=py+d.h-R*1.5;g.fillStyle='#0008';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(cx-R*.32,cy-R*.5);g.lineTo(cx+R*.55,cy);g.lineTo(cx-R*.32,cy+R*.5);g.closePath();g.fill()}}
  else{g.fillStyle='#e6dcc8';g.fillRect(px,py,i.w,d.h);g.fillStyle='#75644c';g.font=`${i.w*.085}px Jua,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(i.img?'불러오는 중':'눌러서 사진 넣기',0,0)}
  g.rotate(-.05);g.fillStyle=TAPE[i.tape||0];const tw=i.w*.28,th=i.w*.075;g.fillRect(-tw/2,y-th*.5,tw,th);
  g.restore();
@@ -288,6 +300,11 @@ function draw(){
 }
 const redraw=async()=>{draw();const p=page();await ready(p);if(p===page())draw()};
 const changed=()=>{save();redraw();thumbSoon()};
+// 지금 보이는 페이지의 영상만 소리 없이 반복 재생하고, 그동안 화면을 계속 다시 그린다
+let vT=0;(function vtick(){requestAnimationFrame(vtick);const n=performance.now();if(n-vT<33)return;vT=n;
+ const show=!document.hidden&&!expo&&!anim&&(VIEW?!$('mbook').hidden&&$('mlb').hidden:true),p=show?page():null,on=new Set(p?p.items.filter(i=>i.vid&&i.img).map(i=>i.img):[]);
+ for(const[id,v]of vidNow){if(on.has(id)){if(v.paused)v.play().catch(()=>0)}else if(!v.paused)v.pause()}
+ if(on.size&&[...on].some(id=>vidNow.has(id)))draw()})();
 
 /* 되돌리기(Ctrl+Z) / 다시 하기(Ctrl+Y) */
 const snap=()=>JSON.stringify({pages,cur});
@@ -421,25 +438,33 @@ async function shrink(f){
  const k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(b,0,0,c.width,c.height);b.close?.();
  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)return null;const id=uid()+uid();await putImg(id,blob);return{id,a:c.width/c.height};
 }
-const bad=n=>n&&toast(`${n}장은 열 수 없는 형식이에요. JPG로 바꿔서 다시 넣어 주세요.`);
+const bad=n=>n&&toast(`${n}개는 열 수 없는 파일이에요. 사진은 JPG, 영상은 MP4로 바꿔서 다시 넣어 주세요.`);
+const isVF=f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name);
+async function addVid(f){
+ if(f.size>VMAX){toast(`${f.name}: 영상이 너무 커요 (최대 80MB). 짧게 잘라서 넣어 주세요.`);return 'skip'}
+ const u=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.preload='metadata';v.src=u;
+ const ok=await new Promise(r=>{v.onloadedmetadata=()=>r(true);v.onerror=()=>r(false);setTimeout(()=>r(false),15000)});URL.revokeObjectURL(u);v.removeAttribute('src');
+ if(!ok||!v.videoWidth)return null;if(v.duration>VSEC+.5){toast(`${f.name}: ${VSEC}초보다 긴 영상은 넣을 수 없어요. 짧게 잘라서 넣어 주세요.`);return 'skip'}
+ const id=uid()+uid();await putImg(id,new Blob([f],{type:f.type||'video/mp4'}));return{id,a:v.videoWidth/v.videoHeight,vid:true}}
+const setMedia=(i,r)=>{i.img=r.id;i.a=r.a;if(r.vid)i.vid=true;else delete i.vid};
 $('fMany').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
 async function addFiles(fs){
  if(!fs.length)return;if($('addP').disabled)return toast('앞에 넣은 사진을 처리하고 있어요. 끝나면 다시 놓아 주세요.');const start=page().id,got=[];let no=0;$('addP').disabled=true;
- for(const[k,f]of fs.entries()){if(fs.length>2)toast(`사진 넣는 중 ${k+1} / ${fs.length}`);const r=await shrink(f).catch(()=>null);r?got.push(r):no++}
+ for(const[k,f]of fs.entries()){if(fs.length>2)toast(`넣는 중 ${k+1} / ${fs.length}`);const r=await(isVF(f)?addVid(f):shrink(f)).catch(()=>null);if(r==='skip')continue;r?got.push(r):no++}
  $('addP').disabled=false;if(!got.length)return bad(no);push();let k=Math.max(0,pages.findIndex(p=>p.id===start)),p=pages[k],made=0;
  for(const r of got){let s=p.items.find(i=>i.t==='p'&&!i.img);
   if(!s&&p.items.filter(i=>i.t==='p'&&!i.deco).length>=per()){p=mkPage();pages.splice(++k,0,p);made++}
-  if(s){s.img=r.id;s.a=r.a}else p.items.push(mkP(r.id,r.a));if(p.auto)layout(p)}
- save();refresh();thumbs();no?bad(no):toast(made?`사진 ${got.length}장을 넣고 새 페이지 ${made}개를 만들었어요`:`사진 ${got.length}장을 넣었어요`);
+  if(s)setMedia(s,r);else{const q=mkP();setMedia(q,r);p.items.push(q)}if(p.auto)layout(p)}
+ save();refresh();thumbs();const nv=got.filter(x=>x.vid).length,what=nv?(nv===got.length?`영상 ${nv}개`:`사진 ${got.length-nv}장, 영상 ${nv}개`):`사진 ${got.length}장`;no?bad(no):toast(made?`${what}를 넣고 새 페이지 ${made}개를 만들었어요`:`${what}를 넣었어요`);
 }
-$('fOne').onchange=async e=>{const f=e.target.files[0],i0=sel;e.target.value='';if(!f)return;const r=await shrink(f).catch(()=>null);if(!r)return bad(1);const i=page().items.find(q=>q.id===i0);if(!i)return;push();i.img=r.id;i.a=r.a;if(page().auto)layout(page());panel();changed()};
+$('fOne').onchange=async e=>{const f=e.target.files[0],i0=sel;e.target.value='';if(!f)return;const r=await(isVF(f)?addVid(f):shrink(f)).catch(()=>null);if(r==='skip')return;if(!r)return bad(1);const i=page().items.find(q=>q.id===i0);if(!i)return;push();setMedia(i,r);if(page().auto)layout(page());panel();changed()};
 let over=0;const isF=e=>[...(e.dataTransfer?.types||[])].includes('Files'),dropOff=()=>{over=0;$('drop').hidden=true};
 addEventListener('dragenter',e=>{if(!isF(e))return;e.preventDefault();over++;$('drop').hidden=false});
 addEventListener('dragover',e=>{if(!isF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
 addEventListener('dragleave',e=>{if(isF(e)&&--over<=0)dropOff()});
 addEventListener('drop',e=>{if(!isF(e))return;e.preventDefault();dropOff();
- const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
- if(!fs.length)return toast('사진 파일만 넣을 수 있어요. 폴더라면 열어서 사진을 골라 놓아 주세요.');addFiles(fs)});
+ const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')||isVF(f)||/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name));
+ if(!fs.length)return toast('사진이나 영상 파일만 넣을 수 있어요. 폴더라면 열어서 파일을 골라 놓아 주세요.');addFiles(fs)});
 
 const per=()=>2;
 const pg=f=>()=>{push();f();desel();save();refresh();thumbs()};
@@ -491,7 +516,9 @@ async function makeVideo(){
   const emit=async d=>{if(bad)throw bad;if(vidStop)throw new Error('stop');const k=t-key>=2;if(k)key=t;const f=new VideoFrame(cvs,{timestamp:Math.round(t*1e6),duration:Math.round(d*1e6)});ve.encode(f,{keyFrame:k});f.close();t+=d;
    while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,4));const pc=Math.min(99,Math.floor(t/total*(aud?90:99)));$('progB').style.width=pc+'%';$('progT').textContent=`영상 만드는 중 ${pc}%`};
   for(let k=0;k<n;k++){
-   await ready(pages[k]);full(g,pages[k]);const st=Math.max(1,Math.round(s*5));for(let j=0;j<st;j++)await emit(s/st);
+   await ready(pages[k]);const vs=pages[k].items.filter(i=>i.vid&&i.img).map(i=>vidNow.get(i.img)).filter(Boolean);
+   if(vs.length){expo=true;vs.forEach(v=>v.pause());const st=Math.max(1,Math.round(s*15));for(let j=0;j<st;j++){const tt=j/15;await Promise.all(vs.map(v=>seekTo(v,v.duration?tt%v.duration:0)));full(g,pages[k]);await emit(s/st)}}
+   else{full(g,pages[k]);const st=Math.max(1,Math.round(s*5));for(let j=0;j<st;j++)await emit(s/st)}
    if(k<n-1){await ready(pages[k+1]);const w=cfg.width;sheet(texA,w,pages[k]);sheet(texB,w,pages[k+1]);sheet(blank,w,null);const fr=Math.round(FLIP*FPS);for(let j=1;j<=fr;j++){frame(g,j/fr);await emit(FLIP/fr)}}
   }
   await ve.flush();if(bad)throw bad;ve.close();
@@ -500,7 +527,7 @@ async function makeVideo(){
   try{await saveFile('sketchbook.mp4',blob);toast(`영상(${mmss(total)}, ${mb}MB)을 저장했어요`)}
   catch(e){toast(e?.code==='declined'?'저장을 취소했어요':e?.code==='too_large'?'영상이 너무 커서 저장할 수 없어요. 넘기는 간격을 줄여 보세요.':'영상을 저장하지 못했어요')}
  }catch(e){toast(e?.message==='stop'?'영상 만들기를 멈췄어요':e?.message==='codec'?'이 기기에서는 MP4 영상을 만들 수 없어요. 컴퓨터의 크롬이나 엣지에서 해 주세요.':'영상을 만들지 못했어요. 다시 해 주세요.')}
- finally{P.hidden=true;draw()}
+ finally{P.hidden=true;expo=false;draw()}
 }
 $('vid').onclick=()=>{if(!playing&&$('prog').hidden){$('sec').value=secs();makeVideo()}};
 $('progX').onclick=()=>vidStop=true;
@@ -550,8 +577,8 @@ $('load').onclick=()=>$('fLoad').click();
 const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
  const d=JSON.parse(await f.text());if(!Array.isArray(d.pages)||!d.pages.length)throw 0;const map={};
- for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:image\/(jpeg|png);base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[2]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:'image/'+m[1]}))}
- const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5),...(i.deco?{deco:true}:{})})}));
+ for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:((?:image\/(?:jpeg|png))|(?:video\/(?:mp4|webm|quicktime|x-m4v)));base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[2]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:m[1]}))}
+ const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5),...(i.deco?{deco:true}:{}),...(i.vid?{vid:true}:{})})}));
  push();pages=next;cur=0;splitPages();save();show('edit');toast('백업을 불러왔어요. 이전 내용은 Ctrl+Z로 살릴 수 있어요.')}catch(x){toast('스케치북 백업 파일이 아니에요')}};
 
 function splitPages(){return 0}
@@ -587,9 +614,11 @@ async function makeShare(pw,title,prog){
   const ids=[...new Set(pages.flatMap(p=>p.items.filter(i=>i.t==='p'&&i.img).map(i=>i.img)))],chunks=[];let part=[],size=0,n=0;
   const push_=async()=>{if(!part.length)return;const hb=new TextEncoder().encode(JSON.stringify(part.map(x=>[x.id,x.b.length]))),u=new Uint8Array(4+hb.length+size);new DataView(u.buffer).setUint32(0,hb.length);u.set(hb,4);let o=4+hb.length;for(const x of part){u.set(x.b,o);o+=x.b.length}
    const r=await up(await seal(key,u));done.push(r.id);chunks.push({a:r.id,ids:part.map(x=>x.id)});part=[];size=0};
-  for(const id of ids){const b=await getImg(id);if(b){const s=await shrinkBlob(b);if(s){const u=new Uint8Array(await s.arrayBuffer());part.push({id,b:u});size+=u.length}}prog(++n/ids.length*.95,`사진 잠그고 올리는 중 ${n} / ${ids.length}`);if(size>2.5e6)await push_()}
+  const vlist=[];
+  for(const id of ids){const b=await getImg(id);if(b&&isVid(b)){const u=new Uint8Array(await b.arrayBuffer()),parts=[];for(let o=0;o<u.length;o+=2.5e6){const r=await up(await seal(key,u.subarray(o,Math.min(u.length,o+2.5e6))));done.push(r.id);parts.push(r.id)}vlist.push({id,type:b.type,parts});prog(++n/ids.length*.95,`영상 잠그고 올리는 중 ${n} / ${ids.length}`);continue}
+   if(b){const s=await shrinkBlob(b);if(s){const u=new Uint8Array(await s.arrayBuffer());part.push({id,b:u});size+=u.length}}prog(++n/ids.length*.95,`사진 잠그고 올리는 중 ${n} / ${ids.length}`);if(size>2.5e6)await push_()}
   await push_();
-  const body=new TextEncoder().encode(JSON.stringify({title,at:Date.now(),pages,chunks}));
+  const body=new TextEncoder().encode(JSON.stringify({title,at:Date.now(),pages,chunks,vids:vlist}));
   const r=await up({v:1,salt:b64(salt),iter:ITER,...await seal(key,body)});done.push(r.id);prog(1,'완료');
   const x={kind:B.kind,id:B.kind==='v'?B.sid:r.id,key:B.key,title,at:Date.now(),assets:done},s=await getShares();s.unshift(x);putShares(s);return x;
  }catch(e){B.rollback(done).catch(()=>0);throw e}
@@ -631,14 +660,15 @@ $('qSave').onclick=()=>$('qrC').toBlob(b=>saveFile('sketchbook-qr.png',b).catch(
 $('qCopy').onclick=()=>{const v=$('qLink').value;navigator.clipboard?.writeText(v).then(()=>toast('주소를 복사했어요'),()=>{$('qLink').select();toast('주소를 길게 눌러 복사해 주세요')})};
 
 /* 보기 전용 화면 (QR로 연 사람) */
-let VKEY=null,VK='s',VID='';const VCH=new Map(),VIDX=new Map(),refUrl=f=>VK==='v'?`/api/share?op=get&id=${VID}&f=${f}`:'/_blob/'+f;
-async function viewImg(id){const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch(refUrl(c.a))).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
+let VKEY=null,VK='s',VID='';const VCH=new Map(),VIDX=new Map(),VVID=new Map(),refUrl=f=>VK==='v'?`/api/share?op=get&id=${VID}&f=${f}`:'/_blob/'+f;
+async function viewImg(id){const vv=VVID.get(id);if(vv){if(!VCH.has('v:'+id))VCH.set('v:'+id,(async()=>{const bs=await Promise.all(vv.parts.map(async a=>open_(VKEY,await(await fetch(refUrl(a))).json())));mem.set(id,new Blob(bs,{type:vv.type||'video/mp4'}))})().catch(()=>VCH.delete('v:'+id)));await VCH.get('v:'+id);return mem.get(id)||null}
+ const c=VIDX.get(id);if(!c)return null;if(!VCH.has(c.a))VCH.set(c.a,(async()=>{const o=await(await fetch(refUrl(c.a))).json(),u=await open_(VKEY,o),hl=new DataView(u.buffer).getUint32(0),hd=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl)));let p=4+hl;for(const[i,l]of hd){mem.set(i,new Blob([u.subarray(p,p+l)],{type:'image/jpeg'}));p+=l}})().catch(()=>VCH.delete(c.a)));await VCH.get(c.a);return mem.get(id)||null}
 async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw').focus();
  VK=location.hash[1];const id=VK==='s'?unhex(location.hash.slice(3)):location.hash.slice(3);VID=id;let man=null;
  $('mlog').onsubmit=async e=>{e.preventDefault();land();$('mErr').textContent='';$('mGo').disabled=true;$('mGo').textContent='여는 중…';
   try{if(!man){const r=await fetch(VK==='s'?'/_blob/'+id:refUrl('m.json'));if(!r.ok)throw{t:'gone'};man=await r.json()}
    VKEY=await kdf($('mPw').value,unb64(man.salt),man.iter||ITER);let d;try{d=JSON.parse(new TextDecoder().decode(await open_(VKEY,man)))}catch(x){throw{t:'pw'}}
-   pages=d.pages;for(const c of d.chunks)for(const i of c.ids)VIDX.set(i,c);cur=0;document.title=d.title||document.title;
+   pages=d.pages;for(const c of d.chunks)for(const i of c.ids)VIDX.set(i,c);for(const v of d.vids||[])VVID.set(v.id,v);cur=0;document.title=d.title||document.title;
    $('mlog').hidden=true;$('mbook').hidden=false;fit();refresh();ready(pages[1]);wake();setTimeout(()=>$('mHint').classList.add('off'),5000)}
   catch(x){$('mErr').textContent=x?.t==='pw'?'비밀번호가 틀렸어요':x?.t==='gone'?'공유가 지워졌거나 주소가 잘못됐어요':'열지 못했어요. 인터넷 연결을 확인해 주세요.'}
   finally{$('mGo').disabled=false;$('mGo').textContent='열기'}};
@@ -661,14 +691,14 @@ async function startView(){$('edit').hidden=true;$('mview').hidden=false;$('mPw'
  const lb=$('mlb'),li=$('mlbImg');let lbU=null,lbBlob=null,lbN=0,Z=1,X=0,Y=0;const pts=new Map();let g0=null,lastTap=0;
  const lbApply=()=>{li.style.transform=`translate(-50%,-50%) translate(${X}px,${Y}px) scale(${Z})`};
  const toL=(dx,dy)=>rot()?[dy,-dx]:[dx,dy]; // 화면 이동량 → 돌린 상자 안 이동량
- async function openLb(i){const b=await getImg(i.img);if(!b)return;lbBlob=b;lbN=pages.slice(0,cur).reduce((n,p)=>n+p.items.filter(q=>q.t==='p'&&q.img&&!q.deco).length,0)+page().items.filter(q=>q.t==='p'&&q.img&&!q.deco).indexOf(i)+1;
-  if(lbU)URL.revokeObjectURL(lbU);lbU=URL.createObjectURL(b);li.src=lbU;Z=1;X=Y=0;lbApply();lb.hidden=false}
- const closeLb=()=>{lb.hidden=true;li.removeAttribute('src');if(lbU)URL.revokeObjectURL(lbU);lbU=null};
+ async function openLb(i){const b=await getImg(i.img);if(!b)return;lbBlob=b;const lv=$('mlbVid'),isv=isVid(b);li.hidden=isv;lv.hidden=!isv;$('mlbTip').textContent=isv?'▶ 눌러서 소리와 함께 재생':'두 번 누르거나 두 손가락으로 벌려 확대';lbN=pages.slice(0,cur).reduce((n,p)=>n+p.items.filter(q=>q.t==='p'&&q.img&&!q.deco).length,0)+page().items.filter(q=>q.t==='p'&&q.img&&!q.deco).indexOf(i)+1;
+  if(lbU)URL.revokeObjectURL(lbU);lbU=URL.createObjectURL(b);if(isv){li.removeAttribute('src');lv.src=lbU;lv.play().catch(()=>0)}else{lv.removeAttribute('src');li.src=lbU}Z=1;X=Y=0;lbApply();lb.hidden=false}
+ const closeLb=()=>{lb.hidden=true;li.removeAttribute('src');const lv=$('mlbVid');lv.pause();lv.removeAttribute('src');lv.load();if(lbU)URL.revokeObjectURL(lbU);lbU=null};
  $('mlbX').onclick=closeLb;addEventListener('keydown',e=>{if(e.key==='Escape'&&!lb.hidden)closeLb()});
- $('mlbSave').onclick=async()=>{if(!lbBlob)return;const name=`sketchbook-photo-${String(lbN).padStart(3,'0')}.jpg`,f=new File([lbBlob],name,{type:'image/jpeg'});
+ $('mlbSave').onclick=async()=>{if(!lbBlob)return;const isv=isVid(lbBlob),ext=isv?(/webm/.test(lbBlob.type)?'webm':/quicktime/.test(lbBlob.type)?'mov':'mp4'):'jpg',name=`sketchbook-${isv?'video':'photo'}-${String(lbN).padStart(3,'0')}.${ext}`,f=new File([lbBlob],name,{type:isv?lbBlob.type:'image/jpeg'});
   try{if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e?.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
- lb.addEventListener('pointerdown',e=>{if(e.target.closest('#mlbBar'))return;lb.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ lb.addEventListener('pointerdown',e=>{if(e.target.closest('#mlbBar')||e.target.closest('video'))return;lb.setPointerCapture?.(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   const v=[...pts.values()];g0=v.length>=2?{d:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y),z:Z}:{x:e.clientX,y:e.clientY,X,Y,t:Date.now()}});
  lb.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!g0)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const v=[...pts.values()];
   if(v.length>=2&&g0.d){Z=Math.min(6,Math.max(1,g0.z*Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)/g0.d));if(Z===1)X=Y=0;lbApply()}
