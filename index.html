@@ -445,8 +445,8 @@ async function addVid(f){
  const u=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.preload='metadata';v.src=u;
  const ok=await new Promise(r=>{v.onloadedmetadata=()=>r(true);v.onerror=()=>r(false);setTimeout(()=>r(false),15000)});URL.revokeObjectURL(u);v.removeAttribute('src');
  if(!ok||!v.videoWidth)return null;if(v.duration>VSEC+.5){toast(`${f.name}: ${VSEC}초보다 긴 영상은 넣을 수 없어요. 짧게 잘라서 넣어 주세요.`);return 'skip'}
- const id=uid()+uid();await putImg(id,new Blob([f],{type:f.type||'video/mp4'}));return{id,a:v.videoWidth/v.videoHeight,vid:true}}
-const setMedia=(i,r)=>{i.img=r.id;i.a=r.a;if(r.vid)i.vid=true;else delete i.vid};
+ const id=uid()+uid();await putImg(id,new Blob([f],{type:f.type||'video/mp4'}));return{id,a:v.videoWidth/v.videoHeight,vid:true,dur:Math.round(v.duration*100)/100}}
+const setMedia=(i,r)=>{i.img=r.id;i.a=r.a;if(r.vid){i.vid=true;i.dur=r.dur}else{delete i.vid;delete i.dur}};
 $('fMany').onchange=e=>{const fs=[...e.target.files];e.target.value='';addFiles(fs)};
 async function addFiles(fs){
  if(!fs.length)return;if($('addP').disabled)return toast('앞에 넣은 사진을 처리하고 있어요. 끝나면 다시 놓아 주세요.');const start=page().id,got=[];let no=0;$('addP').disabled=true;
@@ -473,7 +473,11 @@ const newPage=pg(()=>pages.splice(++cur,0,mkPage()));
 /* 전체화면: 넘기기 + 사진 크기 조정 + 글 넣기 */
 const secs=()=>clamp(parseFloat($('sec').value)||5,1,60);
 const FLIP=1.15,mmss=t=>{t=Math.round(t);return t>=60?`${Math.floor(t/60)}분 ${t%60}초`:`${t}초`};
-const total=()=>3+pages.length*secs()+(pages.length-1)*FLIP;
+// 영상이 있는 페이지는 넘기는 간격과 상관없이 가장 긴 영상이 끝날 때까지 머문다
+const vdur=i=>i.dur||vidNow.get(i.img)?.duration||0;
+const holdOf=p=>Math.max(secs(),...(p?.items||[]).filter(i=>i.vid&&i.img).map(vdur).filter(isFinite));
+const restartVids=p=>{for(const i of p?.items||[])if(i.vid&&i.img){const v=vidNow.get(i.img);if(v){try{v.currentTime=0}catch(e){}v.play().catch(()=>0)}}};
+const total=()=>3+pages.reduce((a,p)=>a+holdOf(p),0)+(pages.length-1)*FLIP;
 const label=()=>{$('cur').textContent=`/ ${pages.length}`;for(const k of['pgo','pgo2']){const n=$(k);n.max=pages.length;if(document.activeElement!==n)n.value=cur+1}if(!playing)$('dur').textContent=`총 ${mmss(total())}`};
 async function flip(dir){
  if(anim)return;const to=cur+dir;if(to<0||to>=pages.length){if(!playing)toast(dir>0?'마지막 장이에요':'첫 장이에요');return}
@@ -488,7 +492,7 @@ async function autoplay(){
  const my=++run;playing=true;desel();panel();cur=0;$('play').classList.add('rec');refresh();$('cnt').hidden=false;
  for(let c=3;c;c--){$('cnt').textContent=c;await wait(1);if(my!==run)return}
  $('cnt').hidden=true;const s=secs(),t0=performance.now();
- for(;;){await wait(s);if(my!==run)return;if(cur>=pages.length-1)break;await flip(1);if(my!==run)return}
+ for(;;){const p=page();await ready(p);if(my!==run)return;restartVids(p);await wait(holdOf(p));if(my!==run)return;if(cur>=pages.length-1)break;await flip(1);if(my!==run)return}
  const took=(performance.now()-t0)/1000+3;stop();toast(`자동 넘기기 끝: 실제로 ${mmss(took)} 걸렸어요`);
 }
 const stop=()=>{run++;clearTimeout(autoT);playing=false;$('cnt').hidden=true;$('play').classList.remove('rec');requestAnimationFrame(()=>{label();anim||draw()})};
@@ -503,7 +507,7 @@ async function makeVideo(){
  if(!('VideoEncoder' in window))return toast('이 브라우저에서는 영상을 만들 수 없어요. 컴퓨터의 크롬이나 엣지에서 해 주세요.');
  
  endInline();desel();panel();draw();
- const s=secs(),n=pages.length,FPS=30,total=n*s+(n-1)*FLIP,P=$('prog');vidStop=false;P.hidden=false;$('progB').style.width='0';$('progT').textContent='영상 만드는 중 0%';
+ const s=secs(),n=pages.length,FPS=30,total=pages.reduce((a,p)=>a+holdOf(p),0)+(n-1)*FLIP,P=$('prog');vidStop=false;P.hidden=false;$('progB').style.width='0';$('progT').textContent='영상 만드는 중 0%';
  try{
   await loadMux();
   let cfg=null;for(const[w,h,codec]of[[1920,1080,'avc1.640028'],[1920,1080,'avc1.4d0028'],[1280,720,'avc1.42001f']]){const c={codec,width:w,height:h,bitrate:w>1500?6e6:4e6,framerate:FPS};try{if((await VideoEncoder.isConfigSupported(c)).supported){cfg=c;break}}catch(e){}}
@@ -517,7 +521,7 @@ async function makeVideo(){
    while(ve.encodeQueueSize>6)await new Promise(r=>setTimeout(r,4));const pc=Math.min(99,Math.floor(t/total*(aud?90:99)));$('progB').style.width=pc+'%';$('progT').textContent=`영상 만드는 중 ${pc}%`};
   for(let k=0;k<n;k++){
    await ready(pages[k]);const vs=pages[k].items.filter(i=>i.vid&&i.img).map(i=>vidNow.get(i.img)).filter(Boolean);
-   if(vs.length){expo=true;vs.forEach(v=>v.pause());const st=Math.max(1,Math.round(s*15));for(let j=0;j<st;j++){const tt=j/15;await Promise.all(vs.map(v=>seekTo(v,v.duration?tt%v.duration:0)));full(g,pages[k]);await emit(s/st)}}
+   if(vs.length){expo=true;vs.forEach(v=>v.pause());const hs=holdOf(pages[k]),st=Math.max(1,Math.round(hs*15));for(let j=0;j<st;j++){const tt=j/15;await Promise.all(vs.map(v=>seekTo(v,v.duration?tt%v.duration:0)));full(g,pages[k]);await emit(hs/st)}}
    else{full(g,pages[k]);const st=Math.max(1,Math.round(s*5));for(let j=0;j<st;j++)await emit(s/st)}
    if(k<n-1){await ready(pages[k+1]);const w=cfg.width;sheet(texA,w,pages[k]);sheet(texB,w,pages[k+1]);sheet(blank,w,null);const fr=Math.round(FLIP*FPS);for(let j=1;j<=fr;j++){frame(g,j/fr);await emit(FLIP/fr)}}
   }
@@ -578,7 +582,7 @@ const num=(v,a,b,d)=>Number.isFinite(v)?clamp(v,a,b):d;
 $('fLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{
  const d=JSON.parse(await f.text());if(!Array.isArray(d.pages)||!d.pages.length)throw 0;const map={};
  for(const[k,u]of Object.entries(d.imgs||{})){const m=/^data:((?:image\/(?:jpeg|png))|(?:video\/(?:mp4|webm|quicktime|x-m4v)));base64,(.+)$/.exec(u);if(!m)continue;const s=atob(m[2]),a=new Uint8Array(s.length);for(let j=0;j<s.length;j++)a[j]=s.charCodeAt(j);map[k]=uid()+uid();await putImg(map[k],new Blob([a],{type:m[1]}))}
- const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5),...(i.deco?{deco:true}:{}),...(i.vid?{vid:true}:{})})}));
+ const next=d.pages.map(p=>({id:uid(),auto:!!p.auto,items:(p.items||[]).map(i=>i.t==='t'?{...mkT(String(i.text??''),num(i.x,0,W,CX),num(i.y,0,H,300),num(i.size,30,320,90),COL.includes(i.color)?i.color:COL[0],['Nanum Pen Script','Gaegu','Gamja Flower','Jua'].includes(i.font)?i.font:'Jua'),rot:num(i.rot,-45,45,0)}:{...mkP(map[i.img]||null,num(i.a,.15,7,4/3)),x:num(i.x,0,W,CX),y:num(i.y,0,H,500),w:num(i.w,50,1100,420),rot:num(i.rot,-45,45,0),tape:num(i.tape,0,7,0)|0,free:!!i.free,fa:i.free?num(i.fa,.15,7,undefined):undefined,z:num(i.z,1,5,1),cx:num(i.cx,0,1,.5),cy:num(i.cy,0,1,.5),...(i.deco?{deco:true}:{}),...(i.vid?{vid:true,...(i.dur?{dur:num(i.dur,0,120,0)}:{})}:{})})}));
  push();pages=next;cur=0;splitPages();save();show('edit');toast('백업을 불러왔어요. 이전 내용은 Ctrl+Z로 살릴 수 있어요.')}catch(x){toast('스케치북 백업 파일이 아니에요')}};
 
 function splitPages(){return 0}
